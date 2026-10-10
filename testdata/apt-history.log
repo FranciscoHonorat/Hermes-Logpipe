@@ -1,0 +1,100 @@
+Upgrade: gstreamer1.0-plugins-good:amd64 (1.28.2-2ubuntu0.3, 1.28.2-2ubuntu0.4)
+End-Date: 2026-10-04  08:21:02
+
+Start-Date: 2026-10-06  19:25:45
+Commandline: apt-get install -y tofu
+Requested-By: user (1000)
+Install: tofu:amd64 (1.13.1)
+End-Date: 2026-10-06  19:25:46
+
+Start-Date: 2026-10-07  06:13:00
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libsoup-3.0-dev:amd64 (3.6.6-1, 3.6.6-1ubuntu0.1), libsoup-3.0-0:amd64 (3.6.6-1, 3.6.6-1ubuntu0.1), libsoup-3.0-common:amd64 (3.6.6-1, 3.6.6-1ubuntu0.1), gir1.2-soup-3.0:amd64 (3.6.6-1, 3.6.6-1ubuntu0.1)
+End-Date: 2026-10-07  06:13:00
+
+Start-Date: 2026-10-07  06:13:05
+Commandline: /usr/bin/unattended-upgrade
+Install: linux-modules-7.0.0-38-generic:amd64 (7.0.0-38.38, automatic), linux-image-7.0.0-38-generic:amd64 (7.0.0-38.38, automatic), linux-headers-7.0.0-38-generic:amd64 (7.0.0-38.38, automatic), linux-tools-7.0.0-38:amd64 (7.0.0-38.38, automatic), linux-headers-7.0.0-38:amd64 (7.0.0-38.38, automatic), linux-tools-7.0.0-38-generic:amd64 (7.0.0-38.38, automatic), linux-main-modules-zfs-7.0.0-38-generic:amd64 (7.0.0-38.38, automatic)
+Upgrade: linux-generic-hwe-24.04:amd64 (7.0.0-34.34, 7.0.0-38.38), linux-image-generic-hwe-26.04:amd64 (7.0.0-34.34, 7.0.0-38.38), linux-tools-common:amd64 (7.0.0-34.34, 7.0.0-38.38), linux-perf:amd64 (7.0.0-34.34, 7.0.0-38.38), linux-headers-generic-hwe-26.04:amd64 (7.0.0-34.34, 7.0.0-38.38), linux-generic-hwe-26.04:amd64 (7.0.0-34.34, 7.0.0-38.38), bpftool:amd64 (7.7.0+7.0.0-34.34, 7.7.0+7.0.0-38.38), linux-libc-dev:amd64 (7.0.0-34.34, 7.0.0-38.38)
+End-Date: 2026-10-07  06:13:48
+
+Start-Date: 2026-10-07  06:13:52
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libfreerdp3-3:amd64 (3.32.0+dfsg-0ubuntu0.26.04.1, 3.32.1+dfsg-0ubuntu0.26.04.1), libwinpr3-3:amd64 (3.32.0+dfsg-0ubuntu0.26.04.1, 3.32.1+dfsg-0ubuntu0.26.04.1), libfreerdp-server3-3:amd64 (3.32.0+dfsg-0ubuntu0.26.04.1, 3.32.1+dfsg-0ubuntu0.26.04.1)
+End-Date: 2026-10-07  06:13:53
+
+Start-Date: 2026-10-07  06:13:56
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: librsvg2-common:amd64 (2.61.3+dfsg-3, 2.61.3+dfsg-3ubuntu0.1), librsvg2-2:amd64 (2.61.3+dfsg-3, 2.61.3+dfsg-3ubuntu0.1), gir1.2-rsvg-2.0:amd64 (2.61.3+dfsg-3, 2.61.3+dfsg-3ubuntu0.1)
+End-Date: 2026-10-07  06:13:57
+
+Start-Date: 2026-10-07  06:14:00
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libfreetype6:amd64 (2.14.2+dfsg-1ubuntu0.1, 2.14.2+dfsg-1ubuntu0.2), libfreetype-dev:amd64 (2.14.2+dfsg-1ubuntu0.1, 2.14.2+dfsg-1ubuntu0.2)
+End-Date: 2026-10-07  06:14:00
+
+Start-Date: 2026-10-07  06:14:04
+Commandline: /usr/bin/unattended-upgrade
+Remove: linux-image-7.0.0-31-generic:amd64 (7.0.0-31.31), linux-modules-7.0.0-31-generic:amd64 (7.0.0-31.31), linux-main-modules-zfs-7.0.0-31-generic:amd64 (7.0.0-31.31+2)
+End-Date: 2026-10-07  06:14:07
+
+Start-Date: 2026-10-07  06:14:11
+Commandline: /usr/bin/unattended-upgrade
+Remove: linux-tools-7.0.0-31-generic:amd64 (7.0.0-31.31)
+End-Date: 2026-10-07  06:14:11
+
+Start-Date: 2026-10-07  06:14:14
+Commandline: /usr/bin/unattended-upgrade
+Remove: linux-headers-7.0.0-31-generic:amd64 (7.0.0-31.31)
+End-Date: 2026-10-07  06:14:14
+
+Start-Date: 2026-10-07  06:14:18
+Commandline: /usr/bin/unattended-upgrade
+Remove: linux-headers-7.0.0-31:amd64 (7.0.0-31.31)
+End-Date: 2026-10-07  06:14:19
+
+Start-Date: 2026-10-07  06:14:22
+Commandline: /usr/bin/unattended-upgrade
+Remove: linux-tools-7.0.0-31:amd64 (7.0.0-31.31)
+End-Date: 2026-10-07  06:14:22
+
+Start-Date: 2026-10-07  20:57:59
+Commandline: apt install python3-poetry
+Requested-By: user (1000)
+Install: python3-pkginfo:amd64 (1.12.1.2-2, automatic), python3-findpython:amd64 (0.7.1-1, automatic), python3-fastjsonschema:amd64 (2.21.1-1, automatic), python3-pbs-installer:amd64 (2026.01.27-1, automatic), python3-zstandard:amd64 (0.25.0-1build1, automatic), python3-build:amd64 (1.4.0-1, automatic), python3-installer:amd64 (0.7.0+dfsg1-3, automatic), python3-jeepney:amd64 (0.9.0-2, automatic), python3-httpx:amd64 (0.28.1-1build1, automatic), python3-virtualenv:amd64 (20.36.1+ds-1, automatic), libblas3:amd64 (3.12.1-7ubuntu1, automatic), python3-trove-classifiers:amd64 (2025.11.14.15-1, automatic), python3-sshsig:amd64 (0.2.2-2, automatic), libgfortran5:amd64 (16-20260322-1ubuntu1, automatic), python-pkginfo-doc:amd64 (1.12.1.2-2, automatic), python3-numpy-dev:amd64 (1:2.3.5+ds-3ubuntu1, automatic), python3-poetry:amd64 (2.3.2+dfsg-3), python3-platformdirs:amd64 (4.9.4-1, automatic), python3-dulwich:amd64 (1.1.0-3, automatic), python3-fastimport:amd64 (0.9.14-2.1build1, automatic), python3-numpy:amd64 (1:2.3.5+ds-3ubuntu1, automatic), python3-sniffio:amd64 (1.3.1-1, automatic), python3-jaraco.classes:amd64 (3.4.0-1build1, automatic), python3-h11:amd64 (0.14.0-1.1, automatic), python3-cachecontrol:amd64 (0.14.3-1, automatic), python3-tomlkit:amd64 (0.13.3-2, automatic), python3-distlib:amd64 (0.4.0-1, automatic), python3-httpcore:amd64 (1.0.9-1, automatic), python3-filelock:amd64 (3.20.3-1, automatic), python3-pyproject-hooks:amd64 (1.2.0-1, automatic), python3-cleo:amd64 (2.2.1-4, automatic), python3-rapidfuzz:amd64 (3.12.2+ds-1build2, automatic), python3-keyring:amd64 (25.7.0-1, automatic), python3-shellingham:amd64 (1.5.4-1build1, automatic), python3-msgpack:amd64 (1.1.2-2build1, automatic), liblapack3:amd64 (3.12.1-7ubuntu1, automatic), python3-requests-toolbelt:amd64 (1.0.0-4, automatic), python3-anyio:amd64 (4.11.0-3, automatic), python3-poetry-core:amd64 (2.3.1-1, automatic), python3-secretstorage:amd64 (3.5.0-1, automatic)
+End-Date: 2026-10-07  20:58:21
+
+Start-Date: 2026-10-08  09:05:41
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libpoppler-cpp3:amd64 (26.01.0-2ubuntu0.1, 26.01.0-2ubuntu0.2), poppler-utils:amd64 (26.01.0-2ubuntu0.1, 26.01.0-2ubuntu0.2), libpoppler156:amd64 (26.01.0-2ubuntu0.1, 26.01.0-2ubuntu0.2), libpoppler-glib8t64:amd64 (26.01.0-2ubuntu0.1, 26.01.0-2ubuntu0.2)
+End-Date: 2026-10-08  09:05:44
+
+Start-Date: 2026-10-08  09:05:48
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: sudo:amd64 (1.9.17p2-1ubuntu3.1, 1.9.17p2-1ubuntu3.2)
+End-Date: 2026-10-08  09:05:51
+
+Start-Date: 2026-10-08  09:05:55
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: apache2-utils:amd64 (2.4.66-2ubuntu2.4, 2.4.66-2ubuntu2.5)
+End-Date: 2026-10-08  09:05:57
+
+Start-Date: 2026-10-08  09:06:01
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libpng-dev:amd64 (1.6.57-1, 1.6.57-1ubuntu0.1), libpng-tools:amd64 (1.6.57-1, 1.6.57-1ubuntu0.1), libpng16-16t64:amd64 (1.6.57-1, 1.6.57-1ubuntu0.1), libpng16-16t64:i386 (1.6.57-1, 1.6.57-1ubuntu0.1)
+End-Date: 2026-10-08  09:06:04
+
+Start-Date: 2026-10-09  06:29:44
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libxml2-dev:amd64 (2.15.2+dfsg-0.1ubuntu0.2, 2.15.2+dfsg-0.1ubuntu0.3), libxml2-16:amd64 (2.15.2+dfsg-0.1ubuntu0.2, 2.15.2+dfsg-0.1ubuntu0.3), libxml2-16:i386 (2.15.2+dfsg-0.1ubuntu0.2, 2.15.2+dfsg-0.1ubuntu0.3)
+End-Date: 2026-10-09  06:29:47
+
+Start-Date: 2026-10-09  06:29:51
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: bluez-cups:amd64 (5.85-4ubuntu0.1, 5.85-4ubuntu0.3), bluez-obexd:amd64 (5.85-4ubuntu0.1, 5.85-4ubuntu0.3), libbluetooth3:amd64 (5.85-4ubuntu0.1, 5.85-4ubuntu0.3), bluez:amd64 (5.85-4ubuntu0.1, 5.85-4ubuntu0.3)
+End-Date: 2026-10-09  06:29:56
+
+Start-Date: 2026-10-09  06:29:59
+Commandline: /usr/bin/unattended-upgrade
+Upgrade: libarchive13t64:amd64 (3.8.5-1ubuntu2.2, 3.8.5-1ubuntu2.3)
+End-Date: 2026-10-09  06:30:00
