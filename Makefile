@@ -1,6 +1,6 @@
 BINARY := logpipe
 BIN_DIR := bin
-PKG := ./backend/cmd/logpipe
+PKG := ./cmd/logpipe
 
 .DEFAULT_GOAL := build
 .PHONY: build test lint bench clean
