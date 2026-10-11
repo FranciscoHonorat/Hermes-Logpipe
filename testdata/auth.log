@@ -1,0 +1,200 @@
+2026-10-08T19:59:21.080908-03:00 host systemd-logind[1736]: Watching system buttons on /dev/input/event17 (SINO WEALTH Gaming KB  Keyboard)
+2026-10-08T20:17:01.525515-03:00 host CRON[727210]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T20:17:01.532232-03:00 host CRON[727210]: pam_unix(cron:session): session closed for user root
+2026-10-08T20:30:01.542640-03:00 host CRON[736439]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T20:30:01.545362-03:00 host CRON[736439]: pam_unix(cron:session): session closed for user root
+2026-10-08T21:17:01.556910-03:00 host CRON[771098]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T21:17:01.588977-03:00 host CRON[771098]: pam_unix(cron:session): session closed for user root
+2026-10-08T21:30:01.573724-03:00 host CRON[781859]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T21:30:01.578798-03:00 host CRON[781859]: pam_unix(cron:session): session closed for user root
+2026-10-08T22:17:01.589103-03:00 host CRON[815121]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T22:17:01.594876-03:00 host CRON[815121]: pam_unix(cron:session): session closed for user root
+2026-10-08T22:30:01.619363-03:00 host CRON[824309]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T22:30:01.622133-03:00 host CRON[824309]: pam_unix(cron:session): session closed for user root
+2026-10-08T23:17:01.638578-03:00 host CRON[857290]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T23:17:01.643676-03:00 host CRON[857290]: pam_unix(cron:session): session closed for user root
+2026-10-08T23:30:01.655274-03:00 host CRON[866176]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-08T23:30:01.658488-03:00 host CRON[866176]: pam_unix(cron:session): session closed for user root
+2026-10-09T00:17:01.675612-03:00 host CRON[898418]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T00:17:01.679810-03:00 host CRON[898418]: pam_unix(cron:session): session closed for user root
+2026-10-09T01:17:01.700241-03:00 host CRON[936149]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T01:17:01.705562-03:00 host CRON[936149]: pam_unix(cron:session): session closed for user root
+2026-10-09T02:17:01.724506-03:00 host CRON[973563]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T02:17:01.728689-03:00 host CRON[973563]: pam_unix(cron:session): session closed for user root
+2026-10-09T03:10:01.746188-03:00 host CRON[1006803]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T03:10:01.749196-03:00 host CRON[1006803]: pam_unix(cron:session): session closed for user root
+2026-10-09T03:17:01.760372-03:00 host CRON[1011355]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T03:17:01.764198-03:00 host CRON[1011355]: pam_unix(cron:session): session closed for user root
+2026-10-09T04:17:01.783395-03:00 host CRON[1048634]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T04:17:01.787563-03:00 host CRON[1048634]: pam_unix(cron:session): session closed for user root
+2026-10-09T04:19:28.649164-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-09T04:19:28.651454-03:00 host pkexec[1050558]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-09T05:17:01.807063-03:00 host CRON[1086686]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T05:17:01.811427-03:00 host CRON[1086686]: pam_unix(cron:session): session closed for user root
+2026-10-09T06:14:29.321129-03:00 host PackageKit: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+2026-10-09T06:14:29.323248-03:00 host PackageKit: uid 1000 obtained auth for org.freedesktop.packagekit.system-sources-refresh
+2026-10-09T06:16:28.559859-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-09T06:16:28.560263-03:00 host pkexec[1124752]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-09T06:17:01.832574-03:00 host CRON[1125105]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T06:17:01.837340-03:00 host CRON[1125105]: pam_unix(cron:session): session closed for user root
+2026-10-09T06:25:01.848834-03:00 host CRON[1130113]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T06:25:01.851742-03:00 host CRON[1130113]: pam_unix(cron:session): session closed for user root
+2026-10-09T06:29:53.895494-03:00 host dbus-daemon[1705]: [system] Rejected send message, 0 matched rules; type="error", sender=":1.92" (uid=1000 pid=6983 comm="/usr/bin/wireplumber" label="unconfined") interface="(unset)" member="(unset)" error name="org.bluez.MediaEndpoint1.Error.NotImplemented" requested_reply="0" destination=":1.3" (uid=0 pid=1702 comm="/usr/libexec/bluetooth/bluetoothd" label="unconfined")
+2026-10-09T06:29:53.896126-03:00 host dbus-daemon[1705]: message repeated 20 times: [ [system] Rejected send message, 0 matched rules; type="error", sender=":1.92" (uid=1000 pid=6983 comm="/usr/bin/wireplumber" label="unconfined") interface="(unset)" member="(unset)" error name="org.bluez.MediaEndpoint1.Error.NotImplemented" requested_reply="0" destination=":1.3" (uid=0 pid=1702 comm="/usr/libexec/bluetooth/bluetoothd" label="unconfined")]
+2026-10-09T06:29:53.899510-03:00 host dbus-daemon[1705]: [system] Rejected send message, 1 matched rules; type="method_call", sender=":1.3" (uid=0 pid=1702 comm="/usr/libexec/bluetooth/bluetoothd" label="unconfined") interface="org.bluez.GattProfile1" member="Release" error name="(unset)" requested_reply="0" destination=":1.93" (uid=1000 pid=6983 comm="/usr/bin/wireplumber" label="unconfined")
+2026-10-09T06:29:53.903131-03:00 host dbus-daemon[1705]: [system] Rejected send message, 0 matched rules; type="error", sender=":1.92" (uid=1000 pid=6983 comm="/usr/bin/wireplumber" label="unconfined") interface="(unset)" member="(unset)" error name="org.bluez.Profile1.Error.NotImplemented" requested_reply="0" destination=":1.3" (uid=0 pid=1702 comm="/usr/libexec/bluetooth/bluetoothd" label="unconfined")
+2026-10-09T06:29:53.903202-03:00 host dbus-daemon[1705]: [system] Rejected send message, 0 matched rules; type="error", sender=":1.92" (uid=1000 pid=6983 comm="/usr/bin/wireplumber" label="unconfined") interface="(unset)" member="(unset)" error name="org.bluez.Profile1.Error.NotImplemented" requested_reply="0" destination=":1.3" (uid=0 pid=1702 comm="/usr/libexec/bluetooth/bluetoothd" label="unconfined")
+2026-10-09T06:31:20.632621-03:00 host systemd-logind[1736]: The system will reboot now!
+2026-10-09T06:31:20.650983-03:00 host dbus-daemon[1705]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2230 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.123" (uid=1000 pid=7757 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T06:31:20.919870-03:00 host systemd-logind[1736]: System is rebooting.
+2026-10-09T06:31:20.938812-03:00 host gdm-password]: pam_unix(gdm-password:session): session closed for user user
+2026-10-09T06:31:21.024207-03:00 host systemd-logind[1736]: Session 2 logged out. Waiting for processes to exit.
+2026-10-09T06:32:11.409170-03:00 host gdm-launch-environment]: pam_unix(gdm-launch-environment:session): session opened for user gdm-greeter(uid=60578) by (uid=0)
+2026-10-09T06:32:11.422537-03:00 host systemd-logind[5451]: New session 'c1' of user 'gdm-greeter' with class 'greeter' and type 'wayland'.
+2026-10-09T06:32:11.474796-03:00 host (systemd): pam_unix(systemd-user:session): session opened for user gdm-greeter(uid=60578) by gdm-greeter(uid=0)
+2026-10-09T06:32:11.475922-03:00 host systemd-logind[5451]: New session '1' of user 'gdm-greeter' with class 'manager-early' and type 'unspecified'.
+2026-10-09T06:40:28.334834-03:00 host systemd-logind[5451]: Lid closed.
+2026-10-09T06:40:28.335595-03:00 host systemd-logind[5451]: Suspending...
+2026-10-09T12:25:53.200581-03:00 host systemd-logind[5451]: Lid opened.
+2026-10-09T12:25:53.420633-03:00 host systemd-logind[5451]: Operation 'suspend' finished.
+2026-10-09T12:25:59.490158-03:00 host gdm-password]: gkr-pam: unable to locate daemon control file
+2026-10-09T12:25:59.490247-03:00 host gdm-password]: gkr-pam: stashed password to try later in open session
+2026-10-09T12:25:59.495099-03:00 host gdm-password]: pam_unix(gdm-password:session): session opened for user user(uid=1000) by user(uid=0)
+2026-10-09T12:25:59.502475-03:00 host systemd-logind[5451]: New session '2' of user 'user' with class 'user' and type 'wayland'.
+2026-10-09T12:25:59.530329-03:00 host (systemd): pam_unix(systemd-user:session): session opened for user user(uid=1000) by user(uid=0)
+2026-10-09T12:25:59.531455-03:00 host systemd-logind[5451]: New session '3' of user 'user' with class 'manager' and type 'unspecified'.
+2026-10-09T12:25:59.830204-03:00 host gdm-password]: gkr-pam: unlocked login keyring
+2026-10-09T12:26:02.729849-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T12:26:02.762873-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T12:26:02.773354-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T12:26:02.775245-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T12:26:02.777406-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-09T12:26:04.081561-03:00 host gdm-launch-environment]: pam_unix(gdm-launch-environment:session): session closed for user gdm-greeter
+2026-10-09T12:26:04.087183-03:00 host systemd-logind[5451]: Session c1 logged out. Waiting for processes to exit.
+2026-10-09T12:26:04.090970-03:00 host systemd-logind[5451]: Removed session c1.
+2026-10-09T12:26:04.318159-03:00 host PackageKit: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+2026-10-09T12:26:04.321557-03:00 host PackageKit: uid 1000 obtained auth for org.freedesktop.packagekit.system-sources-refresh
+2026-10-09T12:26:05.564462-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-09T12:26:05.565230-03:00 host pkexec[15546]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-09T12:26:14.267512-03:00 host systemd-logind[5451]: Removed session 1.
+2026-10-09T12:26:14.267749-03:00 host (sd-pam): pam_unix(systemd-user:session): session closed for user gdm-greeter
+2026-10-09T12:26:34.908896-03:00 host systemd-logind[5451]: Watching system buttons on /dev/input/event13 (USB OPTICAL MOUSE  Keyboard)
+2026-10-09T12:29:03.398391-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-09T12:29:03.400647-03:00 host pkexec[17811]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-09T12:30:01.527136-03:00 host CRON[17846]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T12:30:01.528464-03:00 host CRON[17846]: pam_unix(cron:session): session closed for user root
+2026-10-09T13:17:01.540124-03:00 host CRON[19167]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T13:17:01.545443-03:00 host CRON[19167]: pam_unix(cron:session): session closed for user root
+2026-10-09T13:30:01.548917-03:00 host CRON[19446]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T13:30:01.554465-03:00 host CRON[19446]: pam_unix(cron:session): session closed for user root
+2026-10-09T14:17:01.559930-03:00 host CRON[20304]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T14:17:01.562171-03:00 host CRON[20304]: pam_unix(cron:session): session closed for user root
+2026-10-09T14:30:01.566818-03:00 host CRON[20600]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T14:30:01.573854-03:00 host CRON[20600]: pam_unix(cron:session): session closed for user root
+2026-10-09T15:17:01.578844-03:00 host CRON[21576]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T15:17:01.584153-03:00 host CRON[21576]: pam_unix(cron:session): session closed for user root
+2026-10-09T15:30:01.586512-03:00 host CRON[21885]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T15:30:01.589041-03:00 host CRON[21885]: pam_unix(cron:session): session closed for user root
+2026-10-09T16:17:01.600622-03:00 host CRON[22745]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T16:17:01.602974-03:00 host CRON[22745]: pam_unix(cron:session): session closed for user root
+2026-10-09T16:30:01.608103-03:00 host CRON[23049]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T16:30:01.610360-03:00 host CRON[23049]: pam_unix(cron:session): session closed for user root
+2026-10-09T17:17:01.618044-03:00 host CRON[23930]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T17:17:01.623321-03:00 host CRON[23930]: pam_unix(cron:session): session closed for user root
+2026-10-09T17:30:01.624504-03:00 host CRON[25284]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T17:30:01.625504-03:00 host CRON[25284]: pam_unix(cron:session): session closed for user root
+2026-10-09T18:17:01.635047-03:00 host CRON[30331]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T18:17:01.636733-03:00 host CRON[30331]: pam_unix(cron:session): session closed for user root
+2026-10-09T18:30:01.641825-03:00 host CRON[31614]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T18:30:01.763013-03:00 host CRON[31614]: pam_unix(cron:session): session closed for user root
+2026-10-09T19:17:01.653789-03:00 host CRON[39265]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T19:17:01.655433-03:00 host CRON[39265]: pam_unix(cron:session): session closed for user root
+2026-10-09T19:30:01.661184-03:00 host CRON[41812]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T19:30:01.662188-03:00 host CRON[41812]: pam_unix(cron:session): session closed for user root
+2026-10-09T20:17:01.671125-03:00 host CRON[47976]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T20:17:01.673145-03:00 host CRON[47976]: pam_unix(cron:session): session closed for user root
+2026-10-09T20:30:01.677682-03:00 host CRON[49565]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T20:30:01.680785-03:00 host CRON[49565]: pam_unix(cron:session): session closed for user root
+2026-10-09T21:17:01.687788-03:00 host CRON[55580]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T21:17:01.689304-03:00 host CRON[55580]: pam_unix(cron:session): session closed for user root
+2026-10-09T21:30:01.694280-03:00 host CRON[58279]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T21:30:01.725882-03:00 host CRON[58279]: pam_unix(cron:session): session closed for user root
+2026-10-09T21:48:35.829185-03:00 host gnome-keyring-daemon[13805]: asked to register item /org/freedesktop/secrets/collection/login/3, but it's already registered
+2026-10-09T22:17:01.705714-03:00 host CRON[77845]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T22:17:01.710997-03:00 host CRON[77845]: pam_unix(cron:session): session closed for user root
+2026-10-09T22:30:01.713173-03:00 host CRON[83803]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T22:30:01.715511-03:00 host CRON[83803]: pam_unix(cron:session): session closed for user root
+2026-10-09T22:31:51.415777-03:00 host gnome-keyring-daemon[13805]: asked to register item /org/freedesktop/secrets/collection/login/3, but it's already registered
+2026-10-09T23:04:11.957687-03:00 host pkexec[105444]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/cpugovctl set performance]
+2026-10-09T23:04:11.973409-03:00 host pkexec[105449]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 0]
+2026-10-09T23:12:06.044743-03:00 host pkexec[109674]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 1]
+2026-10-09T23:16:43.513789-03:00 host pkexec[110954]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/cpugovctl set performance]
+2026-10-09T23:16:43.531292-03:00 host pkexec[110959]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 0]
+2026-10-09T23:17:01.730098-03:00 host CRON[111592]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T23:17:01.732731-03:00 host CRON[111592]: pam_unix(cron:session): session closed for user root
+2026-10-09T23:30:01.741906-03:00 host CRON[112071]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-09T23:30:01.744375-03:00 host CRON[112071]: pam_unix(cron:session): session closed for user root
+2026-10-09T23:58:21.015783-03:00 host pkexec[113150]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 1]
+2026-10-10T00:10:02.754663-03:00 host pkexec[122750]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/cpugovctl set performance]
+2026-10-10T00:10:02.768704-03:00 host pkexec[122755]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 0]
+2026-10-10T00:17:01.754830-03:00 host CRON[123737]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T00:17:01.760162-03:00 host CRON[123737]: pam_unix(cron:session): session closed for user root
+2026-10-10T00:20:11.011441-03:00 host pkexec[124211]: user: Error executing command as another user: Not authorized [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/libexec/procsysctl split_lock_mitigate 1]
+2026-10-10T00:20:18.761239-03:00 host systemd-logind[5451]: The system will power off now!
+2026-10-10T00:20:18.770498-03:00 host dbus-daemon[5420]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.35" (uid=0 pid=5939 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.127" (uid=1000 pid=14653 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T00:20:18.806440-03:00 host systemd-logind[5451]: System is powering down.
+2026-10-10T00:20:18.834909-03:00 host gdm-password]: pam_unix(gdm-password:session): session closed for user user
+2026-10-10T00:20:18.899348-03:00 host systemd-logind[5451]: Session 2 logged out. Waiting for processes to exit.
+2026-10-10T09:34:53.601721-03:00 host gdm-launch-environment]: pam_unix(gdm-launch-environment:session): session opened for user gdm-greeter(uid=60578) by (uid=0)
+2026-10-10T09:34:53.618162-03:00 host systemd-logind[1402]: New session 'c1' of user 'gdm-greeter' with class 'greeter' and type 'wayland'.
+2026-10-10T09:34:53.669093-03:00 host (systemd): pam_unix(systemd-user:session): session opened for user gdm-greeter(uid=60578) by gdm-greeter(uid=0)
+2026-10-10T09:34:53.669671-03:00 host systemd-logind[1402]: New session '1' of user 'gdm-greeter' with class 'manager-early' and type 'unspecified'.
+2026-10-10T09:35:02.907057-03:00 host gdm-password]: gkr-pam: unable to locate daemon control file
+2026-10-10T09:35:02.907153-03:00 host gdm-password]: gkr-pam: stashed password to try later in open session
+2026-10-10T09:35:02.933814-03:00 host gdm-password]: pam_unix(gdm-password:session): session opened for user user(uid=1000) by user(uid=0)
+2026-10-10T09:35:02.941508-03:00 host systemd-logind[1402]: New session '2' of user 'user' with class 'user' and type 'wayland'.
+2026-10-10T09:35:02.975121-03:00 host (systemd): pam_unix(systemd-user:session): session opened for user user(uid=1000) by user(uid=0)
+2026-10-10T09:35:02.975567-03:00 host systemd-logind[1402]: New session '3' of user 'user' with class 'manager' and type 'unspecified'.
+2026-10-10T09:35:03.283349-03:00 host gdm-password]: gkr-pam: unlocked login keyring
+2026-10-10T09:35:06.555276-03:00 host dbus-daemon[1362]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2188 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.119" (uid=1000 pid=8335 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T09:35:06.698095-03:00 host dbus-daemon[1362]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2188 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.119" (uid=1000 pid=8335 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T09:35:06.712682-03:00 host dbus-daemon[1362]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2188 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.119" (uid=1000 pid=8335 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T09:35:06.715596-03:00 host dbus-daemon[1362]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2188 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.119" (uid=1000 pid=8335 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T09:35:06.718274-03:00 host dbus-daemon[1362]: [system] Rejected send message, 0 matched rules; type="method_return", sender=":1.33" (uid=0 pid=2188 comm="/usr/libexec/rtkit-daemon" label="unconfined") interface="(unset)" member="(unset)" error name="(unset)" requested_reply="0" destination=":1.119" (uid=1000 pid=8335 comm="/usr/bin/gnome-software --gapplication-service" label="unconfined")
+2026-10-10T09:35:07.224642-03:00 host gdm-launch-environment]: pam_unix(gdm-launch-environment:session): session closed for user gdm-greeter
+2026-10-10T09:35:07.237113-03:00 host systemd-logind[1402]: Session c1 logged out. Waiting for processes to exit.
+2026-10-10T09:35:07.238767-03:00 host systemd-logind[1402]: Removed session c1.
+2026-10-10T09:35:08.655707-03:00 host PackageKit: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+2026-10-10T09:35:08.659009-03:00 host PackageKit: uid 1000 obtained auth for org.freedesktop.packagekit.system-sources-refresh
+2026-10-10T09:35:08.905843-03:00 host systemd-logind[1402]: Watching system buttons on /dev/input/event13 (USB OPTICAL MOUSE  Keyboard)
+2026-10-10T09:35:10.378751-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-10T09:35:10.379388-03:00 host pkexec[9835]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-10T09:35:17.459801-03:00 host systemd-logind[1402]: Removed session 1.
+2026-10-10T09:35:17.460006-03:00 host (sd-pam): pam_unix(systemd-user:session): session closed for user gdm-greeter
+2026-10-10T09:36:09.109644-03:00 host PackageKit: uid 1000 is trying to obtain org.freedesktop.packagekit.system-sources-refresh auth (only_trusted:0)
+2026-10-10T09:36:09.111997-03:00 host PackageKit: uid 1000 obtained auth for org.freedesktop.packagekit.system-sources-refresh
+2026-10-10T09:38:07.461224-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-10T09:38:07.461643-03:00 host pkexec[13890]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-10T10:17:01.933876-03:00 host CRON[16691]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T10:17:01.937037-03:00 host CRON[16691]: pam_unix(cron:session): session closed for user root
+2026-10-10T10:30:01.941787-03:00 host CRON[17244]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T10:30:01.945749-03:00 host CRON[17244]: pam_unix(cron:session): session closed for user root
+2026-10-10T11:17:01.955813-03:00 host CRON[20845]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T11:17:01.960391-03:00 host CRON[20845]: pam_unix(cron:session): session closed for user root
+2026-10-10T11:30:01.962779-03:00 host CRON[21134]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T11:30:01.968477-03:00 host CRON[21134]: pam_unix(cron:session): session closed for user root
+2026-10-10T12:17:01.972941-03:00 host CRON[26271]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T12:17:01.974926-03:00 host CRON[26271]: pam_unix(cron:session): session closed for user root
+2026-10-10T12:30:01.979818-03:00 host CRON[27153]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T12:30:01.980970-03:00 host CRON[27153]: pam_unix(cron:session): session closed for user root
+2026-10-10T12:56:07.405361-03:00 host pkexec: pam_unix(polkit-1:session): session opened for user root(uid=0) by user(uid=1000)
+2026-10-10T12:56:07.410846-03:00 host pkexec[28381]: user: Executing command [USER=root] [TTY=unknown] [CWD=/home/user] [COMMAND=/usr/lib/update-notifier/package-system-locked]
+2026-10-10T13:17:01.991420-03:00 host CRON[29617]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T13:17:01.996668-03:00 host CRON[29617]: pam_unix(cron:session): session closed for user root
+2026-10-10T13:30:01.997730-03:00 host CRON[30421]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T13:30:02.003177-03:00 host CRON[30421]: pam_unix(cron:session): session closed for user root
+2026-10-10T14:17:01.007574-03:00 host CRON[33519]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T14:17:01.013092-03:00 host CRON[33519]: pam_unix(cron:session): session closed for user root
+2026-10-10T14:30:01.015705-03:00 host CRON[35570]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-10-10T14:30:01.017802-03:00 host CRON[35570]: pam_unix(cron:session): session closed for user root
+2026-10-10T14:41:24.852982-03:00 host gnome-keyring-daemon[7109]: asked to register item /org/freedesktop/secrets/collection/login/3, but it's already registered

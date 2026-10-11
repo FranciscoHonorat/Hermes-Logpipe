@@ -1,0 +1,200 @@
+2026-10-10T09:34:52.305162-03:00 host kernel: loop9: detected capacity change from 0 to 136816
+2026-10-10T09:34:52.305164-03:00 host kernel: i801_smbus 0000:00:1f.4: SMBus is busy, can't use it!
+2026-10-10T09:34:52.305165-03:00 host kernel: videodev: Linux video capture interface: v2.00
+2026-10-10T09:34:52.305165-03:00 host kernel: spi-nor spi1.0: supply vcc not found, using dummy regulator
+2026-10-10T09:34:52.305166-03:00 host kernel: intel_rapl_common: Found RAPL domain package
+2026-10-10T09:34:52.305170-03:00 host kernel: usbcore: registered new interface driver btusb
+2026-10-10T09:34:52.305171-03:00 host kernel: Bluetooth: hci0: Bootloader revision 0.1 build 0 week 30 2018
+2026-10-10T09:34:52.305172-03:00 host kernel: Bluetooth: hci0: Device revision is 2
+2026-10-10T09:34:52.305173-03:00 host kernel: Bluetooth: hci0: Secure boot is enabled
+2026-10-10T09:34:52.305174-03:00 host kernel: Bluetooth: hci0: OTP lock is enabled
+2026-10-10T09:34:52.305175-03:00 host kernel: Bluetooth: hci0: API lock is enabled
+2026-10-10T09:34:52.305175-03:00 host kernel: Bluetooth: hci0: Debug lock is disabled
+2026-10-10T09:34:52.305178-03:00 host kernel: Bluetooth: hci0: Minimum firmware build 1 week 10 2014
+2026-10-10T09:34:52.305179-03:00 host kernel: Bluetooth: hci0: Found device firmware: intel/ibt-19-0-1.sfi
+2026-10-10T09:34:52.305180-03:00 host kernel: Bluetooth: hci0: Boot Address: 0x24800
+2026-10-10T09:34:52.305194-03:00 host kernel: Bluetooth: hci0: Firmware Version: 83-7.26
+2026-10-10T09:34:52.305195-03:00 host kernel: Creating 1 MTD partitions on "0000:00:1f.5":
+2026-10-10T09:34:52.305195-03:00 host kernel: 0x000000000000-0x000000800000 : "BIOS"
+2026-10-10T09:34:52.305199-03:00 host kernel: spi-nor spi1.1: supply vcc not found, using dummy regulator
+2026-10-10T09:34:52.305200-03:00 host kernel: Creating 1 MTD partitions on "0000:00:1f.5-chip1":
+2026-10-10T09:34:52.305201-03:00 host kernel: 0x000000000000-0x000001000000 : "BIOS1"
+2026-10-10T09:34:52.305202-03:00 host kernel: audit: type=1400 audit(1791635691.168:2): apparmor="STATUS" operation="profile_load" profile="unconfined" name="Discord" pid=968 comm="apparmor_parser"
+2026-10-10T09:34:52.305202-03:00 host kernel: audit: type=1400 audit(1791635691.168:3): apparmor="STATUS" operation="profile_load" profile="unconfined" name=4D6F6E676F444220436F6D70617373 pid=969 comm="apparmor_parser"
+2026-10-10T09:34:52.305203-03:00 host kernel: audit: type=1400 audit(1791635691.168:4): apparmor="STATUS" operation="profile_load" profile="unconfined" name="balena-etcher" pid=975 comm="apparmor_parser"
+2026-10-10T09:34:52.305207-03:00 host kernel: audit: type=1400 audit(1791635691.169:5): apparmor="STATUS" operation="profile_load" profile="unconfined" name="QtWebEngineProcess" pid=970 comm="apparmor_parser"
+2026-10-10T09:34:52.305209-03:00 host kernel: audit: type=1400 audit(1791635691.169:6): apparmor="STATUS" operation="profile_load" profile="unconfined" name="1password" pid=967 comm="apparmor_parser"
+2026-10-10T09:34:52.305210-03:00 host kernel: audit: type=1400 audit(1791635691.170:7): apparmor="STATUS" operation="profile_load" profile="unconfined" name="babeld" pid=973 comm="apparmor_parser"
+2026-10-10T09:34:52.305211-03:00 host kernel: audit: type=1400 audit(1791635691.170:8): apparmor="STATUS" operation="profile_load" profile="unconfined" name="alsamixer" pid=972 comm="apparmor_parser"
+2026-10-10T09:34:52.305212-03:00 host kernel: audit: type=1400 audit(1791635691.171:9): apparmor="STATUS" operation="profile_load" profile="unconfined" name="brave" pid=982 comm="apparmor_parser"
+2026-10-10T09:34:52.305216-03:00 host kernel: audit: type=1400 audit(1791635691.172:10): apparmor="STATUS" operation="profile_load" profile="unconfined" name="bwrap" pid=984 comm="apparmor_parser"
+2026-10-10T09:34:52.305217-03:00 host kernel: i915 0000:00:02.0: [drm] Found tigerlake/uy (device ID 9a49) integrated display version 12.00 stepping C0
+2026-10-10T09:34:52.305218-03:00 host kernel: i915 0000:00:02.0: [drm] VT-d active for gfx access
+2026-10-10T09:34:52.305218-03:00 host kernel: uvcvideo 3-5:1.0: Found UVC 1.10 device Integrated Camera (04f2:b725)
+2026-10-10T09:34:52.305220-03:00 host kernel: usbcore: registered new interface driver uvcvideo
+2026-10-10T09:34:52.305220-03:00 host kernel: i915 0000:00:02.0: vgaarb: deactivate vga console
+2026-10-10T09:34:52.305224-03:00 host kernel: i915 0000:00:02.0: [drm] Using Transparent Hugepages
+2026-10-10T09:34:52.305225-03:00 host kernel: i915 0000:00:02.0: vgaarb: VGA decodes changed: olddecodes=io+mem,decodes=io+mem:owns=io+mem
+2026-10-10T09:34:52.305226-03:00 host kernel: intel_tcc_cooling: Programmable TCC Offset detected
+2026-10-10T09:34:52.305227-03:00 host kernel: i915 0000:00:02.0: [drm] Finished loading DMC firmware i915/tgl_dmc_ver2_12.bin (v2.12)
+2026-10-10T09:34:52.305227-03:00 host kernel: snd_soc_avs 0000:00:1f.3: Digital mics found on Skylake+ platform, using SOF driver
+2026-10-10T09:34:52.305228-03:00 host kernel: mei_pxp 0000:00:16.0-fbf6fcf1-96cf-4e2e-a6a6-1bab8cbe36b1: bound 0000:00:02.0 (ops i915_pxp_tee_component_ops [i915])
+2026-10-10T09:34:52.305231-03:00 host kernel: i915 0000:00:02.0: [drm] Protected Xe Path (PXP) protected content support initialized
+2026-10-10T09:34:52.305233-03:00 host kernel: mei_hdcp 0000:00:16.0-b638ab7e-94e2-4ea2-a552-d1c54b627f04: bound 0000:00:02.0 (ops i915_hdcp_ops [i915])
+2026-10-10T09:34:52.305234-03:00 host kernel: i915 0000:00:02.0: [drm] Registered 4 planes with drm panic
+2026-10-10T09:34:52.305235-03:00 host kernel: [drm] Initialized i915 1.6.0 for 0000:00:02.0 on minor 1
+2026-10-10T09:34:52.305236-03:00 host kernel: ACPI: video: Video Device [GFX0] (multi-head: yes  rom: no  post: no)
+2026-10-10T09:34:52.305237-03:00 host kernel: input: Video Bus as /devices/pci0000:00/acpi.video_bus.0/input/input10
+2026-10-10T09:34:52.305240-03:00 host kernel: fbcon: i915drmfb (fb0) is primary device
+2026-10-10T09:34:52.305241-03:00 host kernel: fbcon: Deferring console take-over
+2026-10-10T09:34:52.305242-03:00 host kernel: i915 0000:00:02.0: [drm] fb0: i915drmfb frame buffer device
+2026-10-10T09:34:52.305242-03:00 host kernel: iwlwifi 0000:00:14.3: Detected RF JF, rfid=0x105110
+2026-10-10T09:34:52.305243-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: enabling device (0000 -> 0002)
+2026-10-10T09:34:52.305244-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: DSP detected with PCI class/subclass/prog-if 0x040100
+2026-10-10T09:34:52.305248-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: bound 0000:00:02.0 (ops intel_audio_component_bind_ops [i915])
+2026-10-10T09:34:52.305249-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: use msi interrupt mode
+2026-10-10T09:34:52.305250-03:00 host kernel: iwlwifi 0000:00:14.3: base HW address: 68:7a:64:12:b7:9f
+2026-10-10T09:34:52.305251-03:00 host kernel: iwlwifi 0000:00:14.3 wlp0s20f3: renamed from wlan0
+2026-10-10T09:34:52.305251-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: hda codecs found, mask 5
+2026-10-10T09:34:52.305252-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: using HDA machine driver skl_hda_dsp_generic now
+2026-10-10T09:34:52.305253-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: BT link detected in NHLT tables: 0x0
+2026-10-10T09:34:52.305256-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: DMICs detected in NHLT tables: 2
+2026-10-10T09:34:52.305257-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Firmware paths/files for ipc type 0:
+2026-10-10T09:34:52.305262-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3:  Firmware file:     intel/sof/sof-tgl.ri
+2026-10-10T09:34:52.305263-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3:  Topology file:     intel/sof-tplg/sof-hda-generic-2ch.tplg
+2026-10-10T09:34:52.305263-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Firmware info: version 2:2:0-57864
+2026-10-10T09:34:52.305264-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Firmware: ABI 3:22:1 Kernel ABI 3:23:1
+2026-10-10T09:34:52.305268-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Firmware info: version 2:2:0-57864
+2026-10-10T09:34:52.305269-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Firmware: ABI 3:22:1 Kernel ABI 3:23:1
+2026-10-10T09:34:52.305271-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: loading topology: intel/sof-tplg/sof-hda-generic-2ch.tplg
+2026-10-10T09:34:52.305272-03:00 host kernel: sof-audio-pci-intel-tgl 0000:00:1f.3: Topology: ABI 3:22:1 Kernel ABI 3:23:1
+2026-10-10T09:34:52.305273-03:00 host kernel: skl_hda_dsp_generic skl_hda_dsp_generic: ASoC: Parent card not yet available, widget card binding deferred
+2026-10-10T09:34:52.305275-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0: ALC257: picked fixup  for codec SSID 17aa:38b5
+2026-10-10T09:34:52.305284-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0: autoconfig for ALC257: line_outs=1 (0x14/0x0/0x0/0x0/0x0) type:speaker
+2026-10-10T09:34:52.305285-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0:    speaker_outs=0 (0x0/0x0/0x0/0x0/0x0)
+2026-10-10T09:34:52.305286-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0:    hp_outs=1 (0x21/0x0/0x0/0x0/0x0)
+2026-10-10T09:34:52.305287-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0:    mono: mono_out=0x0
+2026-10-10T09:34:52.305288-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0:    inputs:
+2026-10-10T09:34:52.305289-03:00 host kernel: snd_hda_codec_alc269 ehdaudio0D0:      Mic=0x19
+2026-10-10T09:34:52.305293-03:00 host kernel: skl_hda_dsp_generic skl_hda_dsp_generic: hda_dsp_hdmi_build_controls: no PCM in topology for HDMI converter 3
+2026-10-10T09:34:52.310019-03:00 host kernel: input: sof-hda-dsp Mic as /devices/pci0000:00/0000:00:1f.3/skl_hda_dsp_generic/sound/card0/input11
+2026-10-10T09:34:52.310038-03:00 host kernel: input: sof-hda-dsp Headphone as /devices/pci0000:00/0000:00:1f.3/skl_hda_dsp_generic/sound/card0/input12
+2026-10-10T09:34:52.310039-03:00 host kernel: input: sof-hda-dsp HDMI/DP,pcm=3 as /devices/pci0000:00/0000:00:1f.3/skl_hda_dsp_generic/sound/card0/input13
+2026-10-10T09:34:52.310040-03:00 host kernel: input: sof-hda-dsp HDMI/DP,pcm=4 as /devices/pci0000:00/0000:00:1f.3/skl_hda_dsp_generic/sound/card0/input14
+2026-10-10T09:34:52.310045-03:00 host kernel: input: sof-hda-dsp HDMI/DP,pcm=5 as /devices/pci0000:00/0000:00:1f.3/skl_hda_dsp_generic/sound/card0/input15
+2026-10-10T09:34:52.597978-03:00 host kernel: Bluetooth: BNEP (Ethernet Emulation) ver 1.3
+2026-10-10T09:34:52.597992-03:00 host kernel: Bluetooth: BNEP filters: protocol multicast
+2026-10-10T09:34:52.597994-03:00 host kernel: Bluetooth: BNEP socket layer initialized
+2026-10-10T09:34:52.716980-03:00 host kernel: Bluetooth: hci0: Waiting for firmware download to complete
+2026-10-10T09:34:52.716991-03:00 host kernel: Bluetooth: hci0: Firmware loaded in 1713386 usecs
+2026-10-10T09:34:52.717992-03:00 host kernel: Bluetooth: hci0: Waiting for device to boot
+2026-10-10T09:34:52.727079-03:00 host kernel: nvme nvme0: using unchecked data buffer
+2026-10-10T09:34:52.733111-03:00 host kernel: Bluetooth: hci0: Device booted in 14723 usecs
+2026-10-10T09:34:52.817025-03:00 host kernel: Bluetooth: hci0: Found Intel DDC parameters: intel/ibt-19-0-1.ddc
+2026-10-10T09:34:52.821390-03:00 host kernel: Bluetooth: hci0: Applying Intel DDC parameters completed
+2026-10-10T09:34:52.822008-03:00 host kernel: Bluetooth: hci0: Firmware revision 0.1 build 83 week 7 2026
+2026-10-10T09:34:52.823997-03:00 host kernel: Bluetooth: hci0: HCI LE Coded PHY feature bit is set, but its usage is not supported.
+2026-10-10T09:34:52.886992-03:00 host kernel: block nvme0n1: No UUID available providing old NGUID
+2026-10-10T09:34:52.892057-03:00 host kernel: Bluetooth: MGMT ver 1.23
+2026-10-10T09:34:53.018025-03:00 host kernel: NET: Registered PF_ALG protocol family
+2026-10-10T09:34:53.103012-03:00 host kernel: NET: Registered PF_QIPCRTR protocol family
+2026-10-10T09:34:53.303981-03:00 host kernel: ACPI BIOS Error (bug): Could not resolve symbol [\_TZ.ETMD], AE_NOT_FOUND (20251212/psargs-332)
+2026-10-10T09:34:53.303994-03:00 host kernel: 
+2026-10-10T09:34:53.303995-03:00 host kernel: No Local Variables are initialized for Method [_OSC]
+2026-10-10T09:34:53.303996-03:00 host kernel: 
+2026-10-10T09:34:53.303997-03:00 host kernel: Initialized Arguments for Method [_OSC]:  (4 arguments defined for method invocation)
+2026-10-10T09:34:53.303998-03:00 host kernel:   Arg0:   00000000f6f2f28e <Obj>           Buffer(16) 5D A8 3B B2 B7 C8 42 35
+2026-10-10T09:34:53.303998-03:00 host kernel:   Arg1:   000000008a45b16f <Obj>           Integer 0000000000000001
+2026-10-10T09:34:53.303999-03:00 host kernel:   Arg2:   00000000605cce01 <Obj>           Integer 0000000000000002
+2026-10-10T09:34:53.304000-03:00 host kernel:   Arg3:   00000000174f6697 <Obj>           Buffer(8) 00 00 00 00 05 00 00 00
+2026-10-10T09:34:53.304001-03:00 host kernel: 
+2026-10-10T09:34:53.304002-03:00 host kernel: ACPI Error: Aborting method \_SB.IETM._OSC due to previous error (AE_NOT_FOUND) (20251212/psparse-529)
+2026-10-10T09:34:53.304003-03:00 host kernel: Consider using thermal netlink events interface
+2026-10-10T09:34:53.394021-03:00 host kernel: kauditd_printk_skb: 293 callbacks suppressed
+2026-10-10T09:34:53.394054-03:00 host kernel: audit: type=1400 audit(1791635693.392:304): apparmor="DENIED" operation="open" class="file" profile="/usr/sbin/cupsd" name="/etc/paperspecs" pid=1913 comm="cupsd" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+2026-10-10T09:34:53.699992-03:00 host kernel: audit: type=1400 audit(1791635693.698:305): apparmor="DENIED" operation="capable" class="cap" profile="/usr/sbin/cupsd" pid=1913 comm="cupsd" capability=12  capname="net_admin"
+2026-10-10T09:34:54.564981-03:00 host kernel: audit: type=1400 audit(1791635694.563:306): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=2374 comm="fusermount3" capability=1  capname="dac_override"
+2026-10-10T09:34:54.564991-03:00 host kernel: audit: type=1400 audit(1791635694.563:307): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=2374 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:34:54.564993-03:00 host kernel: audit: type=1400 audit(1791635694.563:308): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=2375 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:34:55.163994-03:00 host kernel: Bluetooth: RFCOMM TTY layer initialized
+2026-10-10T09:34:55.164013-03:00 host kernel: Bluetooth: RFCOMM socket layer initialized
+2026-10-10T09:34:55.164014-03:00 host kernel: Bluetooth: RFCOMM ver 1.11
+2026-10-10T09:34:55.179976-03:00 host kernel: audit: type=1400 audit(1791635695.178:309): apparmor="DENIED" operation="open" class="file" profile="snap-update-ns.snapd-desktop-integration" name="/run/gdm3/home/gdm-greeter/" pid=2497 comm="snap-update-ns" requested_mask="r" denied_mask="r" fsuid=60578 ouid=60578
+2026-10-10T09:34:55.229979-03:00 host kernel: audit: type=1400 audit(1791635695.228:310): apparmor="DENIED" operation="open" class="file" profile="/snap/snapd/28254/usr/lib/snapd/snap-confine" name="/run/gdm3/" pid=2176 comm="snap-confine" requested_mask="r" denied_mask="r" fsuid=60578 ouid=0
+2026-10-10T09:34:56.169037-03:00 host kernel: rfkill: input handler disabled
+2026-10-10T09:34:56.343998-03:00 host kernel: audit: type=1326 audit(1791635696.342:311): auid=4294967295 uid=0 gid=0 ses=4294967295 subj=snap.cups.cupsd pid=2623 comm="cupsd" exe="/snap/cups/1262/sbin/cupsd" sig=0 arch=c000003e syscall=93 compat=0 ip=0x71cf74fb77cb code=0x50000
+2026-10-10T09:34:56.344019-03:00 host kernel: audit: type=1400 audit(1791635696.342:312): apparmor="DENIED" operation="open" class="file" profile="snap.cups.cupsd" name="/etc/paperspecs" pid=2623 comm="cupsd" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+2026-10-10T09:34:56.379986-03:00 host kernel: wlp0s20f3: authenticate with 28:87:ba:22:90:14 (local address=68:7a:64:12:b7:9f)
+2026-10-10T09:34:56.380973-03:00 host kernel: wlp0s20f3: send auth to 28:87:ba:22:90:14 (try 1/3)
+2026-10-10T09:34:56.407981-03:00 host kernel: wlp0s20f3: authenticated
+2026-10-10T09:34:56.408000-03:00 host kernel: wlp0s20f3: associate with 28:87:ba:22:90:14 (try 1/3)
+2026-10-10T09:34:56.415972-03:00 host kernel: wlp0s20f3: RX AssocResp from 28:87:ba:22:90:14 (capab=0x11 status=0 aid=4)
+2026-10-10T09:34:56.422974-03:00 host kernel: wlp0s20f3: associated
+2026-10-10T09:34:57.709984-03:00 host kernel: audit: type=1400 audit(1791635697.708:313): apparmor="STATUS" operation="profile_load" profile="unconfined" name="docker-default" pid=3602 comm="apparmor_parser"
+2026-10-10T09:34:57.958973-03:00 host kernel: Initializing XFRM netlink socket
+2026-10-10T09:34:58.405999-03:00 host kernel: audit: type=1326 audit(1791635698.404:314): auid=4294967295 uid=0 gid=0 ses=4294967295 subj=snap.cups.cupsd pid=2623 comm="cupsd" exe="/snap/cups/1262/sbin/cupsd" sig=0 arch=c000003e syscall=93 compat=0 ip=0x71cf74fb77cb code=0x50000
+2026-10-10T09:34:59.463977-03:00 host kernel: audit: type=1400 audit(1791635699.462:315): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="rsyslogd"
+2026-10-10T09:34:59.464011-03:00 host kernel: audit: type=1400 audit(1791635699.462:316): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="/usr/sbin/chronyd"
+2026-10-10T09:34:59.464013-03:00 host kernel: audit: type=1400 audit(1791635699.462:317): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="/usr/sbin/chronyd"
+2026-10-10T09:34:59.464014-03:00 host kernel: audit: type=1400 audit(1791635699.462:318): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="/usr/sbin/cupsd"
+2026-10-10T09:34:59.464015-03:00 host kernel: audit: type=1400 audit(1791635699.462:319): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="snap.cups.cups-browsed"
+2026-10-10T09:34:59.464016-03:00 host kernel: audit: type=1400 audit(1791635699.462:320): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="snap.cups.cupsd"
+2026-10-10T09:34:59.465967-03:00 host kernel: audit: type=1400 audit(1791635699.464:321): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="fusermount3"
+2026-10-10T09:34:59.466965-03:00 host kernel: audit: type=1400 audit(1791635699.466:322): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="snap.cups.cupsd"
+2026-10-10T09:34:59.466971-03:00 host kernel: audit: type=1400 audit(1791635699.466:323): apparmor="DENIED" operation="ptrace" class="ptrace" profile="snap.docker.dockerd" pid=4020 comm="ps" requested_mask="read" denied_mask="read" peer="snap.cups.cupsd"
+2026-10-10T09:35:03.414465-03:00 host kernel: br-e2a8ccfe6f77: port 1(veth45c3266) entered blocking state
+2026-10-10T09:35:03.414481-03:00 host kernel: br-e2a8ccfe6f77: port 1(veth45c3266) entered disabled state
+2026-10-10T09:35:03.414483-03:00 host kernel: veth45c3266: entered allmulticast mode
+2026-10-10T09:35:03.414484-03:00 host kernel: veth45c3266: entered promiscuous mode
+2026-10-10T09:35:03.524005-03:00 host kernel: eth0: renamed from veth0d63adf
+2026-10-10T09:35:03.524019-03:00 host kernel: br-e2a8ccfe6f77: port 1(veth45c3266) entered blocking state
+2026-10-10T09:35:03.524020-03:00 host kernel: br-e2a8ccfe6f77: port 1(veth45c3266) entered forwarding state
+2026-10-10T09:35:03.584988-03:00 host kernel: rfkill: input handler enabled
+2026-10-10T09:35:03.725974-03:00 host kernel: evm: overlay not supported
+2026-10-10T09:35:03.781028-03:00 host kernel: kauditd_printk_skb: 11 callbacks suppressed
+2026-10-10T09:35:03.781039-03:00 host kernel: audit: type=1400 audit(1791635703.779:335): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=7851 comm="fusermount3" capability=1  capname="dac_override"
+2026-10-10T09:35:03.781041-03:00 host kernel: audit: type=1400 audit(1791635703.779:336): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=7851 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:35:03.781042-03:00 host kernel: audit: type=1400 audit(1791635703.779:337): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=7853 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:35:03.815017-03:00 host kernel: audit: type=1400 audit(1791635703.813:338): apparmor="DENIED" operation="file_mprotect" class="file" info="Failed name lookup - disconnected path" error=-13 profile="hostname" name="var/snap/docker/common/var-lib-docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/4042/fs/usr/lib/x86_64-linux-gnu/libc.so.6" pid=7893 comm="hostname" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+2026-10-10T09:35:03.819977-03:00 host kernel: audit: type=1400 audit(1791635703.818:339): apparmor="DENIED" operation="file_mprotect" class="file" info="Failed name lookup - disconnected path" error=-13 profile="hostname" name="var/snap/docker/common/var-lib-docker/containerd/daemon/io.containerd.snapshotter.v1.overlayfs/snapshots/4042/fs/usr/lib/x86_64-linux-gnu/libc.so.6" pid=7900 comm="hostname" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+2026-10-10T09:35:04.698999-03:00 host kernel: rfkill: input handler disabled
+2026-10-10T09:35:05.964297-03:00 host kernel: audit: type=1400 audit(1791635705.961:340): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=8928 comm="fusermount3" capability=1  capname="dac_override"
+2026-10-10T09:35:05.964316-03:00 host kernel: audit: type=1400 audit(1791635705.963:341): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=8928 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:35:05.966987-03:00 host kernel: audit: type=1400 audit(1791635705.965:342): apparmor="DENIED" operation="capable" class="cap" profile="fusermount3" pid=8936 comm="fusermount3" capability=7  capname="setuid"
+2026-10-10T09:35:05.976035-03:00 host kernel: audit: type=1400 audit(1791635705.974:343): apparmor="DENIED" operation="mount" class="mount" info="failed mntpnt match" error=-13 profile="fusermount3" name="/" pid=8945 comm="fusermount3" flags="rw, rprivate"
+2026-10-10T09:35:08.616991-03:00 host kernel: usb 3-4: new low-speed USB device number 4 using xhci_hcd
+2026-10-10T09:35:08.743051-03:00 host kernel: usb 3-4: New USB device found, idVendor=18f8, idProduct=0f99, bcdDevice= 1.00
+2026-10-10T09:35:08.743075-03:00 host kernel: usb 3-4: New USB device strings: Mfr=0, Product=1, SerialNumber=0
+2026-10-10T09:35:08.743077-03:00 host kernel: usb 3-4: Product: USB OPTICAL MOUSE 
+2026-10-10T09:35:08.792995-03:00 host kernel: input: USB OPTICAL MOUSE  as /devices/pci0000:00/0000:00:14.0/usb3/3-4/3-4:1.0/0003:18F8:0F99.0002/input/input16
+2026-10-10T09:35:08.793986-03:00 host kernel: hid-generic 0003:18F8:0F99.0002: input,hidraw1: USB HID v1.10 Mouse [USB OPTICAL MOUSE ] on usb-0000:00:14.0-4/input0
+2026-10-10T09:35:08.796980-03:00 host kernel: input: USB OPTICAL MOUSE  Keyboard as /devices/pci0000:00/0000:00:14.0/usb3/3-4/3-4:1.1/0003:18F8:0F99.0003/input/input17
+2026-10-10T09:35:08.849745-03:00 host kernel: hid-generic 0003:18F8:0F99.0003: input,hiddev0,hidraw2: USB HID v1.10 Keyboard [USB OPTICAL MOUSE ] on usb-0000:00:14.0-4/input1
+2026-10-10T09:35:08.849778-03:00 host kernel: usbcore: registered new interface driver usbhid
+2026-10-10T09:35:08.849780-03:00 host kernel: usbhid: USB HID core driver
+2026-10-10T09:39:51.906979-03:00 host kernel: audit: type=1400 audit(1791635991.905:344): apparmor="AUDIT" operation="userns_create" class="namespace" info="Userns create - transitioning profile" profile="unconfined" pid=13935 comm="(ubuntu-insigh)" requested="userns_create" target="unprivileged_userns" execpath="/usr/lib/systemd/systemd-executor"
+2026-10-10T09:39:51.906991-03:00 host kernel: audit: type=1400 audit(1791635991.905:345): apparmor="DENIED" operation="capable" class="cap" profile="unprivileged_userns" pid=13935 comm="(ubuntu-insigh)" capability=21  capname="sys_admin"
+2026-10-10T09:39:51.933981-03:00 host kernel: audit: type=1400 audit(1791635991.932:346): apparmor="DENIED" operation="getattr" class="file" info="Failed name lookup - disconnected path" error=-13 profile="unprivileged_userns" name="" pid=13950 comm="systemd-detect-" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T09:43:25.467009-03:00 host kernel: audit: type=1400 audit(1791636205.465:347): apparmor="AUDIT" operation="userns_create" class="namespace" info="Userns create - transitioning profile" profile="unconfined" pid=14071 comm="(ubuntu-insigh)" requested="userns_create" target="unprivileged_userns" execpath="/usr/lib/systemd/systemd-executor"
+2026-10-10T09:43:25.467021-03:00 host kernel: audit: type=1400 audit(1791636205.465:348): apparmor="DENIED" operation="capable" class="cap" profile="unprivileged_userns" pid=14071 comm="(ubuntu-insigh)" capability=21  capname="sys_admin"
+2026-10-10T10:26:47.839987-03:00 host kernel: i915 0000:00:02.0: Using 39-bit DMA addresses
+2026-10-10T10:34:15.705974-03:00 host kernel: audit: type=1400 audit(1791639255.704:349): apparmor="DENIED" operation="open" class="file" profile="/usr/sbin/cupsd" name="/etc/paperspecs" pid=17515 comm="cupsd" requested_mask="r" denied_mask="r" fsuid=0 ouid=0
+2026-10-10T10:34:15.712976-03:00 host kernel: audit: type=1400 audit(1791639255.711:350): apparmor="DENIED" operation="capable" class="cap" profile="/usr/sbin/cupsd" pid=17515 comm="cupsd" capability=12  capname="net_admin"
+2026-10-10T11:11:33.924984-03:00 host kernel: warning: `ThreadPoolForeg' uses wireless extensions which will stop working for Wi-Fi 7 hardware; use nl80211
+2026-10-10T11:40:58.014563-03:00 host kernel: perf: interrupt took too long (2506 > 2500), lowering kernel.perf_event_max_sample_rate to 79000
+2026-10-10T12:00:38.899997-03:00 host kernel: audit: type=1400 audit(1791644438.898:351): apparmor="DENIED" operation="open" class="file" profile="snap.firmware-updater.firmware-notifier" name="/proc/sys/vm/max_map_count" pid=25241 comm="firmware-notifi" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T13:30:14.090854-03:00 host kernel: perf: interrupt took too long (3137 > 3132), lowering kernel.perf_event_max_sample_rate to 63000
+2026-10-10T14:29:31.316189-03:00 host kernel: perf: interrupt took too long (4011 > 3921), lowering kernel.perf_event_max_sample_rate to 49000
+2026-10-10T14:53:36.670981-03:00 host kernel: audit: type=1326 audit(1791654816.669:352): auid=1000 uid=1000 gid=1000 ses=3 subj=snap.spotify.spotify pid=47314 comm="spotify" exe="/snap/spotify/99/usr/share/spotify/spotify" sig=0 arch=c000003e syscall=330 compat=0 ip=0x77963eb9c32b code=0x50000
+2026-10-10T14:53:36.677007-03:00 host kernel: audit: type=1326 audit(1791654816.675:353): auid=1000 uid=1000 gid=1000 ses=3 subj=snap.spotify.spotify pid=47313 comm="spotify" exe="/snap/spotify/99/usr/share/spotify/spotify" sig=0 arch=c000003e syscall=330 compat=0 ip=0x7b889366332b code=0x50000
+2026-10-10T14:53:38.332981-03:00 host kernel: audit: type=1107 audit(1791654818.329:354): pid=1362 uid=995 auid=4294967295 ses=4294967295 subj=unconfined msg='apparmor="DENIED" operation="dbus_method_call"  bus="system" path="/" interface="org.freedesktop.DBus.ObjectManager" member="GetManagedObjects" mask="send" name="org.bluez" pid=47197 label="snap.spotify.spotify" peer_pid=1359 peer_label="unconfined"
+2026-10-10T14:53:38.332997-03:00 host kernel:  exe="/usr/bin/dbus-daemon" sauid=995 hostname=? addr=? terminal=?'
+2026-10-10T14:53:38.464083-03:00 host kernel: audit: type=1400 audit(1791654818.462:355): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/proc/47197/clear_refs" pid=47197 comm="MemoryInfra" requested_mask="w" denied_mask="w" fsuid=1000 ouid=1000
+2026-10-10T14:53:38.905981-03:00 host kernel: audit: type=1400 audit(1791654818.904:356): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/implicit_layer.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:53:38.906006-03:00 host kernel: audit: type=1400 audit(1791654818.904:357): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/implicit_layer.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:53:38.906007-03:00 host kernel: audit: type=1400 audit(1791654818.904:358): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/icd.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:53:38.988988-03:00 host kernel: audit: type=1400 audit(1791654818.987:359): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/icd.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:53:38.996982-03:00 host kernel: audit: type=1400 audit(1791654818.995:360): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/implicit_layer.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:53:38.996994-03:00 host kernel: audit: type=1400 audit(1791654818.995:361): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/etc/vulkan/implicit_layer.d/" pid=47355 comm="spotify" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
+2026-10-10T14:54:03.851014-03:00 host kernel: kauditd_printk_skb: 22 callbacks suppressed
+2026-10-10T14:54:03.851037-03:00 host kernel: audit: type=1400 audit(1791654843.849:384): apparmor="DENIED" operation="open" class="file" profile="snap.spotify.spotify" name="/sys/bus/usb/devices/" pid=47197 comm="ThreadPoolForeg" requested_mask="r" denied_mask="r" fsuid=1000 ouid=0
