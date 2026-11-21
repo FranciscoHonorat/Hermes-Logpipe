@@ -23,12 +23,12 @@ A versão anterior tinha seis parsers, três modos, dois formatos de relatório,
 | Transformers (`add_fields`, `rename`...), `keep_if`/`drop_if` e registry | Com uma fonte só, o pipeline tem forma fixa | Config estrita das regras, com erro apontando o caminho exato (fase 4) |
 | Modo resumo, relatórios HTML/MD, `aptcheck`, timer | Muita superfície e pouco conceito novo | Modo `replay` determinístico, que vira a ferramenta de teste das detecções (fase 5) |
 | goreleaser, `.deb`, cosign, SBOM, repositório APT | Ferramenta configurada não é ferramenta entendida | Build reproduzível **verificado**, watchdog do systemd escrito à mão, hardening medido (fase 6) |
-| Prometheus, pprof por socket, Grafana | Exportar métricas antes de ter o que medir | Equação de conservação dos eventos e benchmarks em **toda** fase |
+| Prometheus, Grafana, Loki, OpenTelemetry **na v1.0** | Exportar métricas antes de ter o que medir | Equação de conservação e benchmarks em **toda** fase; a telemetria volta na [fase 7](#fase-7-observabilidade-com-opentelemetry), depois da v1.0, quando já existe o que medir |
 | Kinds `usb`, `cron`, `oom`, `disk`, `segfault`, `boot`, `package` | Catálogo largo e raso | 9 Kinds, cada um com ficha de detecção completa (fase 4) |
 | `doctor` de postura do host | Outro produto | `doctor` só do próprio logpipe |
 | Dependência `golang.org/x/sync` | Usar `errgroup` sem saber o que ele faz | Runner com a biblioteca padrão, depois comparado com o código-fonte do `errgroup` (fase 2) |
 
-Tudo o que saiu está em [Depois da v1.0](#depois-da-v10), em ordem de valor.
+Tudo o que saiu e não voltou na fase 7 está em [Depois da v1.1](#depois-da-v11), em ordem de valor.
 
 ---
 
@@ -38,8 +38,8 @@ Toda fase tem os mesmos blocos, nesta ordem:
 
 1. **Estudo antes do código.** Fontes primárias: spec do Go, man pages, código-fonte, artigos de referência. Blog genérico não conta.
 2. **Perguntas de design.** Respondidas **por escrito na ADR da fase, antes de implementar**. Resposta "depende" só vale se disser do quê.
-3. **Especificação.** Contratos e invariantes em prosa. O que precisa ser verdade, não como.
-4. **Testes em camadas.** Unidade (table-driven), propriedade/invariante, fuzz, `-race`, injeção de falha, integração.
+3. **Especificação.** Contratos e invariantes em prosa. O que precisa ser verdade, não como. Quando o comportamento é visível para quem usa (uma detecção, um comando), a especificação também vira **cenário BDD**.
+4. **Testes em camadas, escritos com TDD.** Unidade (table-driven), propriedade/invariante, fuzz, `-race`, injeção de falha, **arquitetura**, **contrato**, integração, **BDD** e **e2e**. Ver [Estratégia de testes](#estratégia-de-testes): o que cada camada prova e quando ela entra.
 5. **Quebre de propósito.** Exercícios para destruir o próprio código: entrada hostil, falha de infraestrutura e *mutação manual* (você introduz um bug e confere se algum teste pega).
 6. **Medição.** Benchmark antes de otimizar; números entram em `docs/PERFORMANCE.md`, que cresce a cada fase.
 7. **Armadilhas.**
@@ -51,11 +51,88 @@ Toda fase tem os mesmos blocos, nesta ordem:
 | Nível | Significa | Evidência |
 |---|---|---|
 | 1. Funciona | O caminho feliz roda | Demo |
-| 2. Resiste | Sobrevive a falha e a entrada hostil | Testes de falha, fuzz, `-race`, mutação manual |
+| 2. Resiste | Sobrevive a falha e a entrada hostil, e a estrutura não se degrada | Testes de falha, fuzz, `-race`, mutação manual, testes de arquitetura e de contrato verdes |
 | 3. Medido | O custo é conhecido | Benchmark com `ns/op`, `allocs/op`, profile quando relevante |
 | 4. Defendido | Você sabe por que escolheu e o que perdeu | ADR com alternativas descartadas e autoexame |
 
 **O gate de toda fase exige nível 4 em tudo o que entrou nela.** Nada fica no nível 1 "para depois".
+
+---
+
+## Estratégia de testes
+
+TDD é o **ritmo**; as outras camadas são **tipos de pergunta** que um teste responde. Cada camada pega uma classe de bug que as outras deixam passar. Decisões gerais (ferramentas, build tags, o que roda no CI e o que roda só na VM) ficam na ADR 0003.
+
+### TDD: o ritmo de toda fase
+
+- **Red → green → refactor, um teste por vez.** O teste nasce antes do código e precisa falhar **pelo motivo certo**: leia a mensagem antes de escrever a implementação.
+- **De fora para dentro quando há comportamento visível** (cenário BDD ou e2e falhando primeiro, depois os testes de unidade que o fazem passar); **de dentro para fora quando é núcleo puro** (parser, `Priority`, janelas).
+- O refactor só acontece com tudo verde. Teste de arquitetura vermelho durante o refactor significa que o desenho mudou: isso vira ADR, não um `//nolint`.
+- A **mutação manual** de cada fase é o teste do TDD: se um mutante sobrevive, faltou um ciclo red.
+
+### As camadas
+
+| Camada | Pergunta que responde | Onde mora | Quando roda |
+|---|---|---|---|
+| Unidade (table-driven, propriedade, fuzz) | Esta função faz o que a tabela diz, para qualquer entrada? | `_test.go` ao lado do código | Sempre (`make test`) |
+| **Arquitetura** | O código ainda respeita as regras de dependência e os princípios? | `internal/archtest/` | Sempre; job próprio no CI |
+| **Contrato** | Toda implementação de um contrato (e todo falso que o imita) se comporta igual? O formato externo do qual dependo ainda é o mesmo? | Suítes reutilizáveis em `internal/<contrato>test/` | Sempre; contra o sistema real no CI e na VM |
+| Integração | Duas partes reais funcionam juntas (binário + sinais, checkpoint + disco)? | `_test.go` com binário compilado no teste | Sempre |
+| **BDD** | O comportamento que o usuário e o analista esperam está descrito e verificado em linguagem do domínio? | `features/*.feature` + steps em `internal/bdd/` | Sempre (`make bdd`) |
+| **E2E** | O binário instalado, num Linux de verdade, com journald de verdade, faz o que a demo promete? | `e2e/`, com build tag `e2e` | `make e2e` na VM e num job separado do CI |
+
+**Pirâmide:** muitos testes de unidade, poucos e2e. Um bug pego no e2e que não tem teste de unidade correspondente é **dívida**: escreva o teste de baixo antes de corrigir.
+
+### Testes de arquitetura
+
+As [regras de dependência](#regras-de-dependência) e os [princípios](#princípios-de-design) viram testes executáveis, com `go list -deps -json` e `go/parser`/`go/ast` da biblioteca padrão. Exemplos do que verificar (a lista cresce a cada fase):
+
+- Nenhum package de domínio importa `internal/pipeline`; `event` não importa package interno.
+- **Princípio 1:** os stages do meio (`journald`, `classify`) não importam `context`, `time` (exceto tipos), `log/slog`, `sync` nem `os`.
+- **Princípio 3:** `close(` sobre channel do pipeline só aparece em `internal/pipeline`.
+- `fmt.Print*` só no consumer stdout e em `cmd/`.
+- Só `cmd/logpipe` importa todos os packages; nada importa `cmd/`.
+- **Princípio 9:** o `go.mod` só tem dependências listadas numa allowlist versionada; dependência nova exige atualizar a allowlist **e** a ADR.
+
+Cada regra tem uma mensagem de erro que diz **qual princípio** foi violado e onde está a ADR.
+
+### Testes de contrato
+
+Os [contratos em prosa](#contratos-em-prosa) viram **suítes reutilizáveis**, no estilo de `testing/fstest.TestFS` e `golang.org/x/net/nettest.TestConn`: uma função que recebe uma fábrica e roda a mesma bateria contra qualquer implementação.
+
+- **Internos:** `producertest`, `stagetest`, `consumertest`, `checkpointtest`. Toda implementação real **e todo falso de `testutil/`** passam pela mesma suíte. Um falso que não cumpre o contrato faz os outros testes mentirem.
+- **Externos (consumer-driven):** o logpipe depende de formatos que não controla: `journalctl -o json`, as mensagens do sshd/sudo/shadow-utils, o protocolo `sd_notify`, a spec de notificações. Cada dependência externa tem um teste que roda contra o **sistema real** (CI e VM) e falha quando o formato muda, antes que a detecção quebre em silêncio.
+- **Publicados:** o que outros programas consomem do logpipe é contrato **dele**: JSON Lines do `replay`, `alertlog`, `status.json`, checkpoint, config e, na fase 7, nomes e labels das métricas. Cada um tem versão de schema, golden e teste de compatibilidade (a versão N lê o que a N-1 escreveu).
+
+### BDD
+
+Cenários **Dado / Quando / Então** escritos **antes** do código, na linguagem de quem opera o detector. É onde as fichas ADS de `DETECTIONS.md` deixam de ser texto e passam a ser verificadas.
+
+- Um arquivo `.feature` por Kind e por regra. O campo *validação* da ficha aponta para o cenário.
+- Cenários usam o `replay` como motor: entrada controlada, horário do evento controlado, saída determinística (I6).
+- Ferramenta: `godog` (dependência só de teste, exige ADR pelo princípio 9) ou um mini-runner de Given/When/Then escrito com a biblioteca padrão. Decida na ADR 0003.
+- **Pontos cegos também viram cenário**, marcados com `@ponto-cego`: o teste prova que o ponto cego existe. Se um dia ele parar de existir, o cenário falha e a ficha precisa ser atualizada.
+
+### E2E
+
+O binário real, compilado com as mesmas flags do release, num Ubuntu real (VM do laboratório ou runner do CI), com journald, systemd de usuário e `logger` de verdade.
+
+- O notificador real é trocado por um `notify-send` falso no `PATH` que grava o que recebeu: é a única substituição permitida, e ela também passa pela suíte de contrato do notificador.
+- Cada demo de fase vira um teste e2e. **A demo não é feita à mão duas vezes.**
+- E2E instável é bug: sem `sleep` fixo; espere por condição (linha no `alertlog`, `READY=1`) com prazo.
+
+### Camadas por fase
+
+| Fase | TDD (alvo principal) | Arquitetura | Contrato | BDD | E2E |
+|---|---|---|---|---|---|
+| 0 | Teste trivial red → green no CI | Esqueleto do `archtest` + allowlist do `go.mod` | — | Decidir ferramenta (ADR 0003) | Decidir onde roda (ADR 0003) |
+| 1 | `Priority`, parser | `event` sem imports internos | `journalctl -o json` real × parser | — | `replay --sequencial` no binário |
+| 2 | Runner, shutdown | Princípios 1 e 3 | `producertest`, `stagetest`, `consumertest` | — | Ctrl+C e `\| head -1` no binário |
+| 3 | Checkpoint, backoff | Só `journal` executa subprocesso | journalctl falso × real; `checkpointtest`; formato do checkpoint | — | Tortura com `kill -9` |
+| 4 | Regras de classificação | `classify` não conhece `rules` | Mensagens reais do sshd/sudo/shadow-utils; schema da config | Um `.feature` por Kind | Laboratório: falsificações não viram Kind |
+| 5 | Motor de regras | Motor sem `time.Now` nem locks | Notificador; `alertlog`; JSONL do `replay` | Um `.feature` por regra, pontos cegos com `@ponto-cego` | Ataque → uma notificação, sem repetir após `kill -9` |
+| 6 | `sdnotify`, `status`, `install` | `cmd/` como único ponto de montagem | `sd_notify`; `status.json`; compatibilidade N-1 | Cenários do `doctor` | Demo da v1.0 em VM limpa |
+| 7 | Instrumentação | Só `telemetry` e `pipeline` importam OpenTelemetry | Nomes, labels e unidades das métricas | Cenários de "o operador vê no Grafana" | Stack local: ataque → série no Prometheus, log no Loki, painel no Grafana |
 
 ---
 
@@ -72,7 +149,7 @@ Toda fase tem os mesmos blocos, nesta ordem:
 | `logpipe install` / `uninstall` | Unit de usuário do systemd |
 | `logpipe doctor` | Diagnostica o próprio logpipe: grupo `adm`, journal persistente, sessão gráfica, checkpoint |
 
-**Fora da v1.0:** root, portas TCP, rede, qualquer fonte que não seja o journal.
+**Fora da v1.0:** root, portas TCP, rede, qualquer fonte que não seja o journal, exportação de telemetria (fica para a fase 7, como v1.1).
 
 ---
 
@@ -88,7 +165,7 @@ Quando uma decisão conflitar com um princípio, a decisão vira ADR.
 6. **Entrega at-least-once, efeito exactly-once.** O checkpoint só avança depois do processamento; alertas têm ID determinístico, então reprocessar não notifica duas vezes.
 7. **Tempo do evento, não do relógio.** Janelas usam o horário do evento. Consequência: `replay` de um dia dá exatamente os mesmos alertas que o modo ao vivo deu.
 8. **Log é entrada hostil.** Confiança de campo em níveis, saída sanitizada (terminal e notificação), memória limitada sob cardinalidade adversária.
-9. **Leve e sem root.** Usuário do grupo `adm`, sem portas TCP. Dependências: biblioteca padrão e uma biblioteca YAML. Qualquer outra exige ADR.
+9. **Leve e sem root.** Usuário do grupo `adm`, sem portas TCP. Dependências: biblioteca padrão e uma biblioteca YAML. Qualquer outra exige ADR e entra na allowlist verificada pelo teste de arquitetura. A fase 7 abre a única exceção prevista (OpenTelemetry, telemetria desligada por padrão), defendida na ADR 0012.
 10. **Detecção com proveniência.** Todo alerta carrega a regra, a técnica ATT&CK quando houver e os eventos que serviram de evidência.
 
 ### Invariantes do sistema
@@ -107,6 +184,10 @@ Os princípios viram propriedades verificáveis. Cada invariante tem pelo menos 
 | I8 | **Memória limitada:** o estado de detecção tem teto, mesmo com milhões de chaves distintas | 5 |
 | I9 | **Saída sanitizada:** nenhum byte de log chega ao terminal ou à notificação sem escape | 2 e 5 |
 | I10 | **Confiança:** uma regra de segurança só casa em campos com o nível de confiança que ela declara | 4 |
+| I11 | **Arquitetura:** nenhuma regra de dependência ou princípio verificável é violado | 0 em diante |
+| I12 | **Contrato:** toda implementação e todo falso de um contrato passam pela mesma suíte | 2 em diante |
+| I13 | **Telemetria inofensiva:** com o coletor fora do ar, lento ou hostil, o pipeline não bloqueia, a memória fica limitada e I1 continua valendo | 7 |
+| I14 | **Cardinalidade limitada:** nenhum valor escolhido pelo atacante (IP, usuário, mensagem) vira label de métrica ou de log | 7 |
 
 ---
 
@@ -120,11 +201,15 @@ vigiar:  journalctl -f ─► producer ─► parse ─► filtro ─► classif
                              └────────── checkpoint ◄──── ack ────────────┘
 
 replay:  journalctl --since/--until | arquivo | stdin ─► (mesmo miolo) ─► consumer detect ─► alertas em JSONL
+
+fase 7 (opcional, desligado por padrão):
+         runner (contadores, spans) ─► telemetry ─OTLP─► OTel Collector ─┬─► Prometheus ─┐
+         slog do logpipe ─────────────────────────────────────────────────┴─► Loki ───────┴─► Grafana
 ```
 
 ### Contratos (em prosa)
 
-Os nomes e as assinaturas exatas são decisão sua na ADR 0004. O que precisa valer:
+Os nomes e as assinaturas exatas são decisão sua na ADR 0005. O que precisa valer:
 
 - **Evento:** carrega horário, prioridade, mensagem, unit, cursor, os campos restantes, tags e, depois do classify, Kind, regra e técnica. O package `event` não importa nenhum package interno.
 - **Producer:** recebe um contexto e um channel de saída. Não fecha o channel. Retorna quando a fonte acaba (replay) ou quando o contexto é cancelado (vigiar). Só retorna erro quando não consegue continuar.
@@ -150,7 +235,14 @@ logpipe/
 │   ├── config/           leitura estrita do YAML, validação com caminho
 │   ├── sdnotify/         protocolo sd_notify com a biblioteca padrão
 │   ├── install/          units de usuário
-│   └── testutil/         fakes de producer, consumer, notificador; helper de journalctl falso
+│   ├── telemetry/        fase 7: OpenTelemetry, métricas, traces, ponte do slog
+│   ├── testutil/         fakes de producer, consumer, notificador; helper de journalctl falso
+│   ├── archtest/         testes de arquitetura: dependências, princípios, allowlist do go.mod
+│   ├── *test/            suítes de contrato: producertest, stagetest, consumertest, checkpointtest
+│   └── bdd/              steps dos cenários BDD
+├── features/             cenários BDD (.feature), um por Kind e por regra
+├── e2e/                  testes ponta a ponta com build tag `e2e`
+├── deploy/observability/ fase 7: compose com Collector, Prometheus, Loki, Grafana; dashboards e alertas como código
 ├── testdata/             amostras anonimizadas, laboratório, golden files, corpus de fuzz
 ├── scripts/              anonymize.sh, lab/, torture.sh
 └── docs/
@@ -159,18 +251,19 @@ logpipe/
     ├── PERFORMANCE.md    cresce desde a fase 1
     ├── DETECTIONS.md     fichas de detecção, desde a fase 4
     ├── THREAT_MODEL.md   fase 6
-    ├── RUNBOOK.md        fase 6
-    └── SLO.md            fase 6
+    ├── RUNBOOK.md        fase 6, ganha painéis e queries na fase 7
+    ├── SLO.md            fase 6, medido por Prometheus na fase 7
+    └── OBSERVABILITY.md  fase 7: sinais, nomes, cardinalidade, custo
 ```
 
 ### Regras de dependência
 
 1. **Base:** `event`, `config`, `sdnotify`. Não importam package interno, exceto `event`.
 2. **Domínio:** `journald`, `journal`, `checkpoint`, `classify`, `rules`, `notify`, `alertlog`, `install`. Importam a base; nenhum importa `pipeline`.
-3. **Orquestração:** `pipeline` conhece só `event` e os próprios contratos.
+3. **Orquestração:** `pipeline` conhece só `event` e os próprios contratos. Na fase 7, recebe a telemetria por uma interface pequena; quem importa o SDK do OpenTelemetry é só `telemetry`.
 4. **Entrada:** `cmd/logpipe` monta tudo à mão. Sem registry: a forma do pipeline é fixa.
 
-Um teste roda `go list -deps` em cada package de domínio e falha se aparecer `internal/pipeline`.
+Essas regras são verificadas por `internal/archtest` (ver [Testes de arquitetura](#testes-de-arquitetura)), não por revisão.
 
 ---
 
@@ -185,6 +278,7 @@ Um teste roda `go list -deps` em cada package de domínio e falha se aparecer `i
 | 4 | Classificação confiável | ●● | | ●●●● | G |
 | 5 | Detecção com estado | ●●● | | ●●●● | G |
 | 6 | Operação e v1.0 | ● | ●●●● | ●● | G |
+| 7 | Observabilidade com OpenTelemetry (v1.1) | ●● | ●●●● | ●● | G |
 
 ### ADRs
 
@@ -194,14 +288,16 @@ Todas em `docs/adr/`, em português, com **Contexto**, **Alternativas considerad
 |---|---|---|
 | 0001 | Estilo pipeline, filtros puros, estado nas pontas | 0 |
 | 0002 | Módulo único, `internal/` e política de versão do Go | 0 |
-| 0003 | Modelo do evento: tipos, ausência, prioridade, campos | 1 |
-| 0004 | Runtime: posse, buffers, shutdown em dois contextos, erros, por que não `errgroup` | 2 |
-| 0005 | Fonte journal, checkpoint e semântica de entrega | 3 |
-| 0006 | Modelo de confiança dos campos do journal | 4 |
-| 0007 | Classificação, catálogo e mapeamento ATT&CK | 4 |
-| 0008 | Regras, tempo do evento, memória limitada | 5 |
-| 0009 | Idempotência de alertas e aquecimento após reinício | 5 |
-| 0010 | Operação: systemd, watchdog, build reproduzível | 6 |
+| 0003 | Estratégia de testes: TDD, arquitetura, contrato, BDD, e2e; o que roda onde | 0 |
+| 0004 | Modelo do evento: tipos, ausência, prioridade, campos | 1 |
+| 0005 | Runtime: posse, buffers, shutdown em dois contextos, erros, por que não `errgroup` | 2 |
+| 0006 | Fonte journal, checkpoint e semântica de entrega | 3 |
+| 0007 | Modelo de confiança dos campos do journal | 4 |
+| 0008 | Classificação, catálogo e mapeamento ATT&CK | 4 |
+| 0009 | Regras, tempo do evento, memória limitada | 5 |
+| 0010 | Idempotência de alertas e aquecimento após reinício | 5 |
+| 0011 | Operação: systemd, watchdog, build reproduzível | 6 |
+| 0012 | Observabilidade: OpenTelemetry, sinais exportados, cardinalidade, privacidade, custo | 7 |
 
 ---
 
@@ -219,11 +315,17 @@ Repositório com CI verde que pega erro de verdade. **Tamanho: P.**
 **Falta**
 
 - [ ] Corrigir `Makefile`: `PKG` aponta para `./backend/cmd/logpipe`, que não existe. Alvos: `build`, `test` (com `-race`), `cover`, `lint`, `bench`, `fuzz`
-- [ ] Política de versão: diretiva `go` do `go.mod` = versão **mínima** suportada; CI testa `oldstable` e `stable`. Hoje o `go.mod` diz 1.26.4 e o CI fixa 1.27: decida e documente na ADR 0002
+- [x] Política de versão: `go 1.27` no `go.mod` (piso obrigatório) e CI só com `stable`. Quando o Go 1.28 sair, o 1.27 vira `oldstable` e a matriz `oldstable` + `stable` passa a fazer sentido. Justificativa na ADR 0002
+- [x] `Makefile` com o `PKG` corrigido
 - [ ] `.golangci.yml` enxuto: `govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `revive`
 - [ ] CI com jobs separados de teste (`-race`), lint e `govulncheck ./...`
 - [ ] ADR 0001: mover `docs/0001-pipeline-style.md` para `docs/adr/`, corrigir a data (está 2024), escrever em português, com Alternativas, Decisão e Consequências
 - [ ] ADR 0002
+- [ ] ADR 0003: estratégia de testes (camadas, ferramenta de BDD, build tag do e2e, o que roda no CI e o que roda só na VM)
+- [ ] Primeiro ciclo de TDD registrado no histórico do git: um commit com o teste vermelho, outro com o verde
+- [ ] `internal/archtest` com a primeira regra (nenhum package de domínio importa `internal/pipeline`) e a allowlist do `go.mod`
+- [ ] Alvos novos no `Makefile`: `test-arch`, `test-contract`, `bdd`, `e2e`
+- [ ] CI: job de arquitetura junto do lint; job de e2e separado (pode começar vazio, mas existe)
 - [ ] Conferir o ambiente: journal persistente (`/var/log/journal` existe) e usuário no grupo `adm`
 
 **Estudo**
@@ -231,24 +333,37 @@ Repositório com CI verde que pega erro de verdade. **Tamanho: P.**
 - *How to Write Go Code* (go.dev/doc/code) e a referência do `go.mod` (go.dev/ref/mod): diretivas `go` e `toolchain`.
 - Documentação do `golangci-lint`: o que cada linter escolhido detecta. Saiba dar um exemplo de bug para cada um.
 - Documentação do `govulncheck`: por que ele analisa *símbolos alcançáveis*, e não só versões no `go.mod`.
+- Kent Beck, *Test-Driven Development: By Example*, parte I (o ciclo e os passos pequenos).
+- Martin Fowler, *The Practical Test Pyramid*; *Contract Test* e *Consumer-Driven Contracts* (martinfowler.com).
+- Neal Ford, Rebecca Parsons e Patrick Kua, *Building Evolutionary Architectures*, capítulo sobre *fitness functions*: é isso que o teste de arquitetura é.
+- Dan North, *Introducing BDD*; documentação do Gherkin (cucumber.io/docs/gherkin).
+- `go help buildconstraint` e `go help list` (campos do `-json`).
 
-**Perguntas de design**
+**Perguntas de design** (ADRs 0002 e 0003)
 
 1. Qual a diferença entre a diretiva `go` e a `toolchain`? O que acontece quando alguém com Go 1.25 clona o repositório?
 2. Por que o detector de corrida (`-race`) não encontra corridas que não acontecem durante a execução do teste? O que isso implica sobre testes concorrentes?
 3. Por que separar lint e teste em jobs diferentes?
+4. **Teste de arquitetura × linter:** o `depguard` do golangci-lint faz parte do trabalho. O que um teste em Go escrito por você consegue verificar que um linter configurado não consegue? E o contrário?
+5. **BDD:** `godog` (dependência de teste, mais uma linguagem, o Gherkin) ou Given/When/Then em Go puro? Quem lê os cenários além de você? Se ninguém, o Gherkin se paga?
+6. **E2E no CI:** o runner do GitHub tem journald, mas não tem sessão gráfica nem systemd de usuário completo. O que roda lá, o que roda só na VM, e como você garante que o que roda só na VM não apodrece?
+7. **TDD e concorrência:** como escrever primeiro um teste que falha para um bug que só aparece sob `-race`?
 
 **Quebre de propósito**
 
 - Abra um PR de teste com uma data race num teste e confirme que o CI falha.
 - Ignore um `err` de propósito e confirme que o `errcheck` reclama.
+- Faça um package de domínio importar `internal/pipeline` e confirme que o teste de arquitetura falha **com a mensagem citando o princípio**.
+- Adicione uma dependência qualquer ao `go.mod` e confirme que a allowlist reclama.
 
-**Gate:** CI verde com um teste trivial, `make lint` sem aviso, os dois PRs de "quebre" falharam no CI pelo motivo certo, ADRs 0001 e 0002 escritas.
+**Gate:** CI verde com um teste trivial, `make lint` e `make test-arch` sem aviso, os quatro PRs de "quebre" falharam no CI pelo motivo certo, ADRs 0001, 0002 e 0003 escritas.
 
 **Autoexame**
 
 - O que o `govulncheck` faz que o Dependabot não faz?
 - Por que um teste concorrente que passa uma vez sob `-race` não prova nada? O que `-count=100` muda?
+- Qual bug um teste de contrato pega que um teste de unidade com falso não pega?
+- Por que a pirâmide tem poucos e2e, e o que acontece com um projeto que a inverte?
 
 ---
 
@@ -270,7 +385,7 @@ O package `event` e o parser de uma linha de `journalctl -o json`, levados até 
 - Spec do Go: *Type definitions*, *Constants* e `iota`, *Method sets*.
 - *Go Fuzzing* (go.dev/doc/security/fuzz).
 
-**Perguntas de design** (ADR 0003)
+**Perguntas de design** (ADR 0004)
 
 1. **Tipo de `Priority`:** tipo nomeado sobre inteiro ou struct? Valor ou ponteiro? O que cada escolha permite e impede na comparação do filtro?
 2. **Valor zero perigoso:** o valor zero de um inteiro é `0`, que em syslog é `emerg`, a prioridade mais grave. Um evento sem `PRIORITY` viraria emergência. Como representar "ausente"?
@@ -295,6 +410,7 @@ O package `event` e o parser de uma linha de `journalctl -o json`, levados até 
 
 **Testes**
 
+- **TDD:** a tabela da especificação entra uma linha por vez. Cada linha nova começa vermelha.
 - Table-driven para `Priority`, com a tabela da especificação.
 - Ida e volta: para toda prioridade válida, `ParsePriority(p.String()) == p`.
 - **Oráculo externo:** conte as prioridades de `testdata/journald.jsonl` com uma ferramenta independente (`jq`) e confira que o seu parser chega aos mesmos números. Se os dois discordarem, um dos dois está errado: descubra qual.
@@ -302,6 +418,9 @@ O package `event` e o parser de uma linha de `journalctl -o json`, levados até 
 - Fuzz do parser, com o corpus inicial vindo de `testdata/`. Propriedade: sem pânico, e se não houve erro, o evento é coerente (horário presente ou tag de falha).
 - Fuzz do `ParsePriority`. Propriedade: sem erro implica valor entre 0 e 7.
 - Golden file: as 500 linhas de `testdata/journald.jsonl` geram a saída esperada; flag `-update` para regenerar.
+- **Arquitetura:** `event` não importa nenhum package interno; `journald` importa só `event`.
+- **Contrato externo:** um teste roda `journalctl -o json -n 200` no sistema real (CI e VM), passa cada linha pelo parser e falha se aparecer campo de endereço, tipo de valor ou forma (binário, repetido, `null`) que a especificação não prevê. É o alarme de que o formato do journal mudou.
+- **E2E:** compilar o binário e rodar a demo (`replay --sequencial`) contra `testdata/`, comparando com golden.
 
 **Quebre de propósito**
 
@@ -321,7 +440,7 @@ O package `event` e o parser de uma linha de `journalctl -o json`, levados até 
 - Iterar um map tem ordem aleatória: saída determinística exige ordenar.
 - Cobertura alta com asserção fraca é teatro. O teste de mutação mostra a diferença.
 
-**Gate:** as 500 linhas parseiam e batem com o oráculo; fuzz por 5 min sem falha, com o corpus versionado em `testdata/fuzz/`; os 5 mutantes foram mortos; benchmark registrado; ADR 0003 escrita.
+**Gate:** as 500 linhas parseiam e batem com o oráculo; fuzz por 5 min sem falha, com o corpus versionado em `testdata/fuzz/`; os 5 mutantes foram mortos; contrato com o `journalctl` real verde no CI; e2e da demo verde; benchmark registrado; ADR 0004 escrita.
 
 **Autoexame**
 
@@ -349,7 +468,7 @@ Concorrência levada ao fundo: posse, buffers, shutdown sem perda, erros, pânic
 - Blog do Go: *Structured Logging with slog*.
 - Livro *Concurrency in Go* (Katherine Cox-Buday), capítulos 3 e 4.
 
-**Perguntas de design** (ADR 0004)
+**Perguntas de design** (ADR 0005)
 
 1. **Quantos contextos?** Se todo stage fizer `select` em `ctx.Done()`, o que acontece com os eventos que estão nos buffers quando você aperta Ctrl+C? Qual é a diferença entre "parar de ler" e "abortar", e quem precisa enxergar cada um?
 2. **Buffer:** 0, 1 ou N? O que muda na latência, na memória e no número máximo de eventos em trânsito no shutdown? Escreva a fórmula do pior caso.
@@ -393,10 +512,15 @@ Consumer stdout:
 - Erro de stage verificado com `errors.As`, carregando o nome do stage.
 - Integração: compilar o binário dentro do teste, alimentar pelo stdin, mandar `SIGINT` com `Process.Signal`, conferir a contagem de saída e o código de saída.
 - Testes concorrentes com `-race -count=50`.
+- **TDD do shutdown:** cada passo da sequência de shutdown gracioso entra como um teste vermelho antes do código que o implementa.
+- **Contrato (I12):** `producertest`, `stagetest` e `consumertest` codificam o que a seção [Contratos](#contratos-em-prosa) diz em prosa (o producer não fecha o channel; retorna no cancelamento; o stage é puro e determinístico; o consumer só retorna depois de drenar). Os falsos de `testutil/` e o producer de stdin passam por elas.
+- **Arquitetura:** princípio 1 (stages sem `context`, `slog`, `sync`, `os`), princípio 3 (`close` de channel só em `pipeline`), `fmt.Print*` só no consumer stdout.
+- **E2E:** a demo inteira com o binário: Ctrl+C único, duplo Ctrl+C, `| head -1`, código de saída de cada caso.
 
 **Quebre de propósito**
 
-- Mutações: esquecer de fechar um channel; fechar duas vezes; fazer um stage do meio escutar `ctx.Done()`. Qual teste pegou cada um, e com qual mensagem?
+- Mutações: esquecer de fechar um channel; fechar duas vezes; fazer um stage do meio escutar `ctx.Done()`. Qual teste pegou cada um, e com qual mensagem? (O terceiro deveria ser pego **duas vezes**: pelo teste de arquitetura e pelo de cancelamento.)
+- Faça um falso de `testutil/` fechar o channel de saída. A suíte de contrato pega? Quantos outros testes passavam por causa desse falso errado?
 - `| head -1`, linha de 10 MB, arquivo com `\r\n`, arquivo sem `\n` no fim.
 - Um filtro lento (10 ms por evento): onde os eventos se acumulam? O producer desacelera (backpressure)?
 
@@ -413,7 +537,7 @@ Consumer stdout:
 - `bufio.Scanner` falha com `ErrTooLong` acima de 64 KB.
 - Teste concorrente com `time.Sleep` é teste instável. Use `synctest`.
 
-**Gate:** teste diferencial passa; cancelamento exaustivo passa com `-race -count=20`; os três mutantes foram mortos; demo com Ctrl+C; tabela de buffer em `PERFORMANCE.md`; ADR 0004 escrita.
+**Gate:** teste diferencial passa; cancelamento exaustivo passa com `-race -count=20`; os três mutantes foram mortos; suítes de contrato passam para toda implementação e todo falso; regras de arquitetura dos princípios 1 e 3 verdes; demo com Ctrl+C automatizada como e2e; tabela de buffer em `PERFORMANCE.md`; ADR 0005 escrita.
 
 **Autoexame**
 
@@ -440,7 +564,7 @@ O logpipe lê o sistema sozinho, retoma de onde parou e prova que não perde eve
 - Marc Brooker, *Exponential Backoff and Jitter* (AWS Architecture Blog).
 - *Designing Data-Intensive Applications* (Kleppmann), capítulo 11: semânticas de entrega.
 
-**Perguntas de design** (ADR 0005)
+**Perguntas de design** (ADR 0006)
 
 1. O journalctl tem `--cursor-file`. Por que ele **não** serve para o seu checkpoint? (Leia na man page *quando* ele grava o cursor e compare com o princípio 6.)
 2. O que o journalctl faz com `--after-cursor` apontando para uma entrada que o vacuum já apagou? **Descubra empiricamente** numa VM e documente. Como detectar essa lacuna e avisar, em vez de perder em silêncio?
@@ -467,7 +591,10 @@ O logpipe lê o sistema sozinho, retoma de onde parou e prova que não perde eve
 - **journalctl falso** com o padrão *helper process* (o binário de teste se reexecuta como o falso; é o que o próprio `os/exec` usa nos testes dele). Cenários: morre depois de N linhas; inunda o stderr; nunca termina; ignora `SIGTERM`; sai com erro de permissão.
 - **Crash em cada passo da escrita atômica:** abstraia as operações de arquivo numa interface pequena e injete falha depois de cada uma. O arquivo em disco é sempre o antigo ou o novo (I5).
 - Backoff: propriedade de limites do jitter; respeita o cancelamento; tempo controlado com `synctest`.
-- **Tortura** (`scripts/torture.sh`, em VM e no CI): o cenário da demo, com relatório de perdas (precisa ser 0) e duplicatas.
+- **Tortura** (`scripts/torture.sh`, em VM e no CI): o cenário da demo, com relatório de perdas (precisa ser 0) e duplicatas. É o **e2e** da fase, chamado por `make e2e`.
+- **Contrato do journalctl:** a mesma suíte roda contra o journalctl **falso** e o **real** (`--after-cursor`, `--cursor` inclusivo, saída com erro de permissão, comportamento sem o grupo `adm`). Se o falso passa e o real não, o falso mente: corrija o falso antes de qualquer outra coisa.
+- **`checkpointtest`:** suíte de contrato para qualquer implementação do armazenamento de checkpoint (disco real, disco com falha injetada, memória). O formato do arquivo tem versão e golden.
+- **Arquitetura:** só `journal` importa `os/exec`; `checkpoint` não conhece `journal`.
 
 **Quebre de propósito**
 
@@ -488,7 +615,7 @@ O logpipe lê o sistema sozinho, retoma de onde parou e prova que não perde eve
 - `--since` interpreta o horário no fuso local.
 - Avançar o checkpoint na leitura vira at-most-once.
 
-**Gate:** tortura com 20 `kill -9` e zero perdas; duplicatas dentro do limite calculado; todos os cenários do journalctl falso passam; lacuna avisada no teste de vacuum; latência e repouso medidos; ADR 0005 escrita.
+**Gate:** tortura com 20 `kill -9` e zero perdas; duplicatas dentro do limite calculado; todos os cenários do journalctl falso passam, e a suíte de contrato passa contra o falso **e** contra o real; lacuna avisada no teste de vacuum; latência e repouso medidos; ADR 0006 escrita.
 
 **Autoexame**
 
@@ -541,6 +668,17 @@ Pequeno e completo. O mapeamento ATT&CK é um *possível indicador*, não um ver
 
 Cada Kind ganha uma **ficha em `docs/DETECTIONS.md` nesta fase**, não no fim, no formato *Alerting and Detection Strategy* (ADS, Palantir): objetivo, categorização ATT&CK com a versão consultada, estratégia, campos e nível de confiança exigidos, pontos cegos e suposições, falsos positivos, validação (como simular), prioridade e resposta.
 
+A seção **validação** da ficha aponta para `features/<kind>.feature`. O cenário BDD é escrito **antes** da regra (fora para dentro): ele fica vermelho, a regra de classificação nasce em ciclos de TDD até ele ficar verde. Exemplo de forma, não de conteúdo:
+
+```gherkin
+# language: pt
+Funcionalidade: ssh_auth_failed
+  Cenário: falsificação com logger não vira Kind de segurança
+    Dado uma linha do journal com SYSLOG_IDENTIFIER "sshd" e _SYSTEMD_UNIT "user@1000.service"
+    Quando o logpipe classifica a linha
+    Então o evento não tem Kind de segurança
+```
+
 **Estudo**
 
 - `man systemd.journal-fields` (de novo, agora pensando como atacante): o que garante que um campo com `_` foi escrito pelo journald?
@@ -554,7 +692,7 @@ Cada Kind ganha uma **ficha em `docs/DETECTIONS.md` nesta fase**, não no fim, n
 - Palantir, *Alerting and Detection Strategy Framework*; David Bianco, *The Pyramid of Pain*.
 - Biblioteca YAML escolhida: decodificação estrita (rejeitar chave desconhecida); `go:embed`.
 
-**Perguntas de design** (ADRs 0006 e 0007)
+**Perguntas de design** (ADRs 0007 e 0008)
 
 1. **Escala de confiança:** defina os níveis e classifique cada campo usado. Argumente campo por campo: `_UID`, `_SYSTEMD_UNIT`, `_SYSTEMD_CGROUP`, `_EXE`, `_COMM`, `_TRANSPORT`, `SYSLOG_IDENTIFIER`, `MESSAGE`. `_COMM` tem `_`, mas o processo escolhe o valor: ele é confiável?
 2. **Regex sobre texto do atacante:** o nome de usuário em `Failed password for invalid user X from IP port P` é escolhido por quem ataca. Como garantir que o IP extraído é o do sshd, e não um IP injetado no nome? Âncora, gulosidade, ordem dos grupos?
@@ -581,6 +719,11 @@ Cada Kind ganha uma **ficha em `docs/DETECTIONS.md` nesta fase**, não no fim, n
 - Fuzz da extração: sem pânico, e o IP extraído é sempre um endereço válido ou ausente.
 - Golden do laboratório inteiro, com `-update`.
 - Config: um caso por tipo de erro, com a mensagem conferida.
+- **BDD:** um `.feature` por Kind, com positivo, falsificação e quase-acerto. Um teste falha se existir Kind sem `.feature` ou ficha cuja *validação* aponte para cenário inexistente.
+- **Contrato externo:** as mensagens reais do sshd, sudo e shadow-utils geradas na VM ficam versionadas por versão do Ubuntu; um teste no CI gera as mesmas mensagens no runner e confere que ainda casam. Quando o upstream mudar o formato, este é o teste que avisa.
+- **Contrato publicado:** schema da config com versão; a config de exemplo da versão anterior continua válida ou falha com mensagem de migração.
+- **Arquitetura:** `classify` não importa `rules`; nenhuma regra de segurança referencia `_COMM` ou `SYSLOG_IDENTIFIER` como campo de confiança alta (I10 verificado também estaticamente).
+- **E2E:** os scripts do laboratório rodam na VM contra o binário real; o JSONL do `replay` é comparado com o golden.
 
 **Quebre de propósito**
 
@@ -600,7 +743,7 @@ Cada Kind ganha uma **ficha em `docs/DETECTIONS.md` nesta fase**, não no fim, n
 - O nome da unit do SSH muda entre versões do Ubuntu (`ssh.service`, ativação por socket). Confira nas suas amostras, não na memória.
 - Mensagens dos programas mudam entre versões. Por isso cada regra tem amostra real versionada.
 
-**Gate:** todos os positivos classificados; todas as falsificações rejeitadas; injeção no nome de usuário não altera o IP; exclusividade; uma ficha ADS por Kind; ADRs 0006 e 0007 escritas.
+**Gate:** todos os positivos classificados; todas as falsificações rejeitadas; injeção no nome de usuário não altera o IP; exclusividade; uma ficha ADS **e um `.feature` verde** por Kind; contrato das mensagens reais verde no CI; ADRs 0007 e 0008 escritas.
 
 **Autoexame**
 
@@ -631,7 +774,7 @@ Regras com janela, limiar, correlação e novidade, pelo horário do evento, com
 - *Desktop Notifications Specification* (freedesktop.org): a capacidade `body-markup` e as tags que o servidor interpreta no corpo da notificação.
 - Como o gerenciador de usuário do systemd recebe `DBUS_SESSION_BUS_ADDRESS` e `DISPLAY`/`WAYLAND_DISPLAY`.
 
-**Perguntas de design** (ADRs 0008 e 0009)
+**Perguntas de design** (ADRs 0009 e 0010)
 
 1. **Tempo não monotônico:** o journal intercala arquivos e o relógio pode voltar (NTP). O que acontece com um evento 10 s "no passado" em relação ao último visto? Tolerância, watermark ou descarte contado?
 2. **Threshold:** depois de disparar, a contagem zera? Como funciona o cooldown por chave? Quantos eventos entram na evidência (com teto)?
@@ -660,7 +803,11 @@ Regras com janela, limiar, correlação e novidade, pelo horário do evento, com
 - **Memória (I8):** um milhão de IPs distintos; o heap fica abaixo do teto (medido com `runtime.ReadMemStats` no teste) e os despejos são contados.
 - **Evasão por despejo:** força bruta real intercalada com N IPs falsos. A detecção sobrevive? Registre o resultado na ficha, mesmo que seja "não".
 - Notificador falso: injeção de `<b>`, `<a href=...>`, `&` sai escapada.
-- Ponta a ponta na VM com os scripts do laboratório.
+- **BDD:** um `.feature` por regra, escrito antes do motor. Os cenários de "Quebre de propósito" (low and slow, spraying, distribuída, evasão por despejo) entram como cenários; os que não são pegos levam a tag `@ponto-cego` e provam que o ponto cego existe.
+- **Contrato do notificador:** o falso e o `notify-send` real (na VM) passam pela mesma suíte: escape de markup, limite de tamanho, comportamento sem sessão gráfica.
+- **Contrato publicado:** JSON Lines do `replay` e formato do `alertlog` com versão de schema e golden; ID do alerta estável entre versões (mudar a derivação do ID quebra a idempotência de quem atualiza).
+- **Arquitetura:** o motor de regras não chama `time.Now` nem importa `sync` (relógio injetado, princípio 2).
+- **E2E** na VM com os scripts do laboratório: ataque → exatamente uma notificação no `notify-send` falso do `PATH`; `kill -9`; reinício; nenhuma notificação nova; `replay` do período igual byte a byte.
 
 **Quebre de propósito**
 
@@ -681,7 +828,7 @@ Regras com janela, limiar, correlação e novidade, pelo horário do evento, com
 - Sem idade máxima, um reinício depois de horas gera uma rajada de notificações.
 - A notificação só aparece se o processo enxergar a sessão gráfica.
 
-**Gate:** demo completa; propriedade de crash passa com muitas sementes; teto de memória respeitado; os quatro cenários de "quebre" documentados nas fichas como pegos ou como pontos cegos; ADRs 0008 e 0009 escritas.
+**Gate:** demo completa e automatizada como e2e; propriedade de crash passa com muitas sementes; teto de memória respeitado; os quatro cenários de "quebre" escritos como `.feature` e documentados nas fichas como pegos ou como pontos cegos; contratos do `alertlog` e do JSONL versionados; ADRs 0009 e 0010 escritas.
 
 **Autoexame**
 
@@ -709,7 +856,7 @@ O logpipe vira serviço de verdade: supervisionado, endurecido, observável, com
 - Adam Shostack, *Threat Modeling: Designing for Security* (STRIDE).
 - Google SRE Book, capítulo *Service Level Objectives*.
 
-**Perguntas de design** (ADR 0010)
+**Perguntas de design** (ADR 0011)
 
 1. **O que é "estar vivo"?** Uma goroutine com ticker mandando `WATCHDOG=1` prova só que o runtime está de pé, não que o pipeline anda. Como provar progresso, se o journal pode ficar em silêncio por horas?
 2. **Laço de realimentação:** os logs do próprio logpipe vão para o journal, que o logpipe lê. Como evitar que ele processe (e talvez alerte sobre) os próprios logs?
@@ -734,6 +881,10 @@ O logpipe vira serviço de verdade: supervisionado, endurecido, observável, com
 - Unit gerada comparada com golden e validada com `systemd-analyze verify`.
 - `status` com arquivo velho e arquivo corrompido.
 - Integração do serviço na VM, por script. No CI, só o que o runner suporta de verdade; diga na ADR o que ficou de fora.
+- **Contrato:** `sdnotify` contra o protocolo real (`systemd-notify --ready` como oráculo, num socket de teste); `status.json` com versão de schema; **compatibilidade N-1**: checkpoint, `alertlog` e config escritos pela versão anterior (golden guardado em `testdata/compat/`) são lidos pela atual.
+- **BDD:** cenários do `doctor` ("Dado um usuário fora do grupo `adm`, Quando rodo `logpipe doctor`, Então vejo o comando que corrige").
+- **Arquitetura:** `cmd/logpipe` é o único que importa todos os packages; nenhum package importa `cmd/`; allowlist do `go.mod` revisada para a v1.0.
+- **E2E:** a demo da v1.0 inteira como script idempotente numa VM criada do zero a cada execução (cloud-init ou multipass), rodando antes de cada tag de release.
 
 **Quebre de propósito**
 
@@ -752,7 +903,7 @@ O logpipe vira serviço de verdade: supervisionado, endurecido, observável, com
 - [ ] Todas as ADRs com status final
 - [ ] Post técnico sobre uma decisão funda: "checkpoint depois do processamento sem perder nem duplicar", "detecção que um usuário comum não consegue forjar" ou "o mesmo pipeline ao vivo e em replay"
 
-**Gate:** a demo da VM limpa; hashes reproduzíveis no CI; watchdog reinicia em menos de `WatchdogSec` + `RestartSec`; ADR 0010 escrita; **autoexame de todas as fases respondido de novo, sem consultar nada**.
+**Gate:** a demo da VM limpa, automatizada como e2e; contratos N-1 verdes; hashes reproduzíveis no CI; watchdog reinicia em menos de `WatchdogSec` + `RestartSec`; ADR 0011 escrita; **autoexame de todas as fases respondido de novo, sem consultar nada**.
 
 **Autoexame**
 
@@ -762,7 +913,98 @@ O logpipe vira serviço de verdade: supervisionado, endurecido, observável, com
 
 ---
 
-## Depois da v1.0
+## Fase 7: Observabilidade com OpenTelemetry
+
+Depois da v1.0 (vira a v1.1). O logpipe já tem contadores (fase 2), latências medidas (fases 3 e 5), SLOs escritos (fase 6) e logs estruturados com `slog`. Agora existe o que medir: esta fase exporta isso com **OpenTelemetry**, coleta com o **OTel Collector**, guarda métricas no **Prometheus** e logs no **Loki**, e mostra tudo no **Grafana**. Tudo opcional, desligado por padrão, e sem violar nenhum invariante da v1.0. **Tamanho: G.**
+
+**Demo:** `make observability-up` sobe a stack local (`deploy/observability/`: Collector, Prometheus, Loki e Grafana). Com a telemetria ligada na config, o ataque do laboratório aparece no Grafana: o painel de conservação (I1) fecha a conta, a latência p99 do alerta aparece contra o SLO, e um clique leva do pico de `ssh_auth_failed` para os logs do logpipe no Loki naquele intervalo. Depois, `docker compose stop otel-collector`: o logpipe continua notificando, sem crescer memória, e conta o que deixou de exportar.
+
+**Estudo**
+
+- Especificação do OpenTelemetry (opentelemetry.io/docs/specs): sinais (traces, metrics, logs), *Resource*, *Instrumentation Scope*, *Semantic Conventions*.
+- OpenTelemetry Go: SDK de métricas (instrumentos síncronos e assíncronos, *views*, *temporality*), SDK de traces (*sampler*, *batch span processor*), ponte `otelslog` para o `slog`.
+- OTel Collector: *receivers*, *processors* (`batch`, `memory_limiter`, `attributes`/`redaction`), *exporters*; o receiver `journald` do collector-contrib.
+- Prometheus: modelo de dados, tipos de métrica, *naming best practices*, a seção sobre **cardinalidade**; recebimento via OTLP; PromQL (`rate`, `histogram_quantile`); *recording rules* e *alerting rules*.
+- Loki: labels × conteúdo da linha, *best practices* de labels, LogQL.
+- Grafana: provisionamento de datasources e dashboards como código; correlação métrica → log.
+- Google SRE Workbook, capítulo *Alerting on SLOs* (burn rate, múltiplas janelas).
+- Cindy Sridharan, *Distributed Systems Observability*; Charity Majors et al., *Observability Engineering*, capítulos sobre eventos estruturados e cardinalidade.
+
+**Perguntas de design** (ADR 0012)
+
+1. **Por que agora e não na v1.0?** Escreva o argumento. O que a fase 2 (contadores internos) e a fase 6 (SLO) precisavam existir antes?
+2. **Dependência:** o SDK do OpenTelemetry traz muitas dependências transitivas. Compare: (a) SDK do OTel com OTLP, (b) `prometheus/client_golang` com endpoint `/metrics`, (c) formato de exposição do Prometheus escrito à mão com a biblioteca padrão (como o `sdnotify` da fase 6), (d) textfile collector do node_exporter. Meça o tamanho do binário e o `govulncheck` de cada uma. Qual troca vale para um detector de segurança?
+3. **Portas TCP (princípio 9):** OTLP para o Collector em `localhost`, socket Unix, ou endpoint `/metrics` que o Prometheus raspa? Quem pode se conectar em cada opção, e o que ele vê?
+4. **Quais métricas?** Parta da equação de conservação e dos SLOs, não do que o SDK oferece. Para cada métrica: nome, tipo (counter, gauge, histogram), unidade, labels permitidos e a pergunta operacional que ela responde. Métrica sem pergunta não entra.
+5. **Cardinalidade (I14):** IP, usuário e mensagem são escolhidos pelo atacante. Um label com IP é o mesmo ataque de despejo da fase 5, agora contra o Prometheus. Quais labels são seguros (Kind, regra, stage, motivo do descarte) e como o teste garante que só eles existem?
+6. **Privacidade:** o `alertlog` tem usuários e IPs. O que pode sair do processo para a telemetria? Onde fica a redação: no logpipe ou no processor do Collector? Por que confiar só no Collector é frágil?
+7. **Logs para o Loki:** ponte `otelslog` → OTLP → Collector → Loki, ou deixar o `slog` no journal e o Collector ler com o receiver `journald`? Como isso conversa com o laço de realimentação da fase 6 (o logpipe lê os próprios logs)?
+8. **Traces:** um span por evento custa caro e ensina pouco. Faz sentido um trace por **alerta**, com links para os eventos de evidência? Qual sampler? Sem um backend de traces (Tempo, Jaeger), o que você ganha? Decida se traces entram nesta fase ou ficam registrados como "fora".
+9. **Contexto e princípio 1:** os filtros não conhecem métricas nem contexto. Onde nasce cada span e cada medição sem que `journald` e `classify` importem o OpenTelemetry?
+10. **Coletor fora do ar (I13):** exportador com fila limitada, descarte contado, `Shutdown` com prazo. O que acontece no `kill -9` com o que estava na fila? A telemetria pode atrasar o shutdown da fase 2?
+11. **Exemplars e correlação:** como ir do histograma de latência para o log do evento lento sem colocar o cursor do journal como label?
+12. **SLO e alertas:** traduza o `SLO.md` em *recording rules* e alertas de *burn rate*. Quem recebe o alerta de que o detector de alertas está quebrado?
+13. **`replay` emite telemetria?** Se sim, como evitar que um `replay` de um mês polua os gráficos do modo ao vivo?
+
+**Especificação**
+
+- Telemetria **desligada por padrão**; ligada só pela config, validada pelo `validate` como qualquer outra chave.
+- Com a telemetria desligada, o binário não abre socket nem goroutine de exportação. O teste de arquitetura e um teste de integração provam isso.
+- **I1 como métrica:** `lidos`, `entregues`, `descartados` e `com_erro` exportados de forma que uma regra do Prometheus verifique a equação e alerte quando ela não fechar.
+- **I13:** coletor ausente, lento ou respondendo lixo não bloqueia o pipeline; a fila de exportação tem teto; o que foi descartado é contado e aparece no `status` e no `doctor`.
+- **I14:** a lista de labels permitidos é fechada, versionada e verificada por teste.
+- Métricas mínimas: eventos por stage e destino; latência journal → alerta (histograma); idade do checkpoint; lag em relação ao fim do journal; despejos de chave por regra (pressão de evasão da fase 5); reinícios do journalctl; lacunas detectadas; notificações enviadas e falhas; telemetria descartada.
+- Grafana provisionado por arquivo: datasources, um dashboard de **saúde do pipeline** (conservação, latência, lag, despejo) e um de **segurança** (alertas por Kind e técnica ATT&CK, sem dados pessoais). Dashboards e regras de alerta versionados em `deploy/observability/`.
+- `docs/OBSERVABILITY.md`: tabela de cada sinal com nome, tipo, unidade, labels, pergunta que responde e painel onde aparece.
+
+**Testes**
+
+- **TDD** da instrumentação com o *ManualReader* do SDK de métricas e o *in-memory exporter* de spans: o teste lê as medições sem rede.
+- **Contrato publicado:** golden dos nomes, tipos, unidades e labels de todas as métricas. Renomear uma métrica quebra dashboards e alertas de quem usa; o teste falha e obriga a decisão a ser explícita.
+- **Contrato externo:** as queries PromQL e LogQL dos dashboards e dos alertas são validadas contra Prometheus e Loki reais (`promtool check rules`, `promtool test rules` com séries sintéticas).
+- **Arquitetura:** só `telemetry` importa `go.opentelemetry.io/...`; `pipeline` usa uma interface própria; `journald`, `classify` e `rules` não sabem que a telemetria existe.
+- **Propriedade I14:** alimente o pipeline com um milhão de IPs e usuários distintos; o número de séries exportadas continua igual.
+- **I13 com coletor falso:** coletor que recusa, que demora 30 s, que responde lixo, que fecha a conexão no meio. Em todos: conservação (I1), memória limitada, shutdown dentro do prazo.
+- **BDD:** cenários do ponto de vista do operador ("Dado o logpipe rodando com telemetria, Quando o journalctl morre três vezes, Então o painel mostra três reinícios e o alerta de burn rate não dispara").
+- **E2E:** `make observability-up`, roda o ataque do laboratório, consulta as APIs HTTP do Prometheus e do Loki e confere as séries e as linhas esperadas; depois derruba o Collector e confere I13.
+
+**Quebre de propósito**
+
+- Coloque o IP como label numa métrica. Qual teste pega? Rode o teste de propriedade sem esse teste e veja o número de séries no Prometheus.
+- Mande um usuário com nome `"} 1\nfake_metric{a="` e um nome com sequência ANSI: chega intacto em algum lugar da stack?
+- Derrube o Collector por 10 min com o ataque rodando. Algum alerta deixou de ser notificado? Quanta telemetria foi perdida, e isso está contado?
+- Mutação: troque um counter por gauge na métrica de eventos lidos. O golden pega? O painel ainda faz sentido?
+- Faça a regra de conservação do Prometheus disparar de propósito (pule a contagem de um descarte). O alerta chega?
+
+**Medição**
+
+- Custo por evento com telemetria desligada × ligada (`benchstat`). Meta: definida por você **antes** de medir, registrada na ADR.
+- Tamanho do binário e número de dependências antes e depois.
+- CPU e RSS em repouso com a telemetria ligada: o SLO de repouso da fase 6 ainda vale?
+- Número de séries ativas no Prometheus depois do ataque do laboratório.
+
+**Armadilhas**
+
+- Label de alta cardinalidade derruba o Prometheus e o Loki, e o atacante controla a cardinalidade.
+- Histograma com buckets errados esconde o p99. Escolha os buckets a partir das medições das fases 3 e 5.
+- `rate` sobre counter que reinicia com o processo: entenda como o Prometheus trata resets.
+- Exportador sem `Shutdown` perde o último lote; `Shutdown` sem prazo trava o encerramento.
+- Telemetria que loga o próprio erro no journal realimenta o laço da fase 6.
+- O Loki não é um banco de busca de texto: label demais é pior que label de menos.
+
+**Gate:** a demo; I13 e I14 provados por teste; golden das métricas versionado; regras do Prometheus passando no `promtool test rules`; dashboards e alertas provisionados como código; e2e da stack verde; custo medido e dentro da meta; `OBSERVABILITY.md` e ADR 0012 escritos; `RUNBOOK.md` atualizado com o painel e a query de cada incidente.
+
+**Autoexame**
+
+- Por que um label com o IP do atacante é uma vulnerabilidade, e não só um problema de custo?
+- Qual a diferença entre o que o OpenTelemetry padroniza e o que o Prometheus e o Loki armazenam?
+- Como você provaria que a telemetria nunca derruba a detecção?
+- Por que o detector precisa de um alerta sobre ele mesmo, e quem recebe esse alerta?
+- O que você perdeu ao adicionar o SDK do OpenTelemetry, e por que valeu (ou não valeu)?
+
+---
+
+## Depois da v1.1
 
 Em ordem de valor:
 
@@ -771,7 +1013,7 @@ Em ordem de valor:
 3. **`auditd` opcional:** `authorized_keys` alterado (T1098.004), unit criada (T1543.002), `/etc/sudoers` alterado.
 4. **Sigma-lite:** um subconjunto de regras Sigma traduzido para o motor.
 5. **Empacotamento:** `.deb`, assinatura, SBOM.
-6. **Métricas Prometheus** pelo textfile collector.
+6. **Traces com Tempo**, se a fase 7 os deixou de fora.
 7. **Baseline estatístico** por usuário, horário e IP.
 8. **Painel TUI** ao vivo.
 
@@ -788,6 +1030,9 @@ As que aparecem em mais de uma fase:
 - Tyler Akidau, *Streaming 101* e *102*
 - Man pages do systemd: `systemd.journal-fields`, `journalctl`, `systemd.service`, `systemd.exec`
 - MITRE ATT&CK e Palantir ADS Framework
+- Kent Beck, *Test-Driven Development: By Example*; Martin Fowler, *The Practical Test Pyramid*
+- Neal Ford et al., *Building Evolutionary Architectures* (fitness functions)
+- Especificação do OpenTelemetry e Google SRE Workbook (*Alerting on SLOs*)
 
 ---
 
@@ -802,3 +1047,6 @@ As que aparecem em mais de uma fase:
 | 4 | RE2, `netip`, config estrita, `go:embed`, testes que leem a documentação | — | modelo de confiança, falsificação, ATT&CK, fichas ADS |
 | 5 | máquinas de estado, generics justificados, memória medida | — | correlação, evasão por despejo, idempotência, pontos cegos |
 | 6 | `sd_notify` com a biblioteca padrão | systemd endurecido, watchdog, build reproduzível, SLO, runbook | threat model |
+| 7 | SDK do OpenTelemetry, instrumentação sem vazar para o domínio | OTel Collector, Prometheus, Loki, Grafana como código, alertas de burn rate | cardinalidade controlada pelo atacante, privacidade na telemetria |
+
+As camadas de teste (TDD, arquitetura, contrato, BDD, e2e) atravessam todas as fases; ver [Camadas por fase](#camadas-por-fase).
