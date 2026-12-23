@@ -32,6 +32,36 @@ func (f funcProducer) Produce(ctx context.Context, emit func(event.Event) error)
 	return f(ctx, emit)
 }
 
+func discardConsume(event.Event) error { return nil }
+
+func staticProducer(events ...event.Event) fanin.Producer {
+	return funcProducer(func(_ context.Context, emit func(event.Event) error) error {
+		for _, ev := range events {
+			if err := emit(ev); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func errProducer(err error) fanin.Producer {
+	return funcProducer(func(context.Context, func(event.Event) error) error {
+		return err
+	})
+}
+
+func endlessProducer(ts time.Time, exited *atomic.Bool) fanin.Producer {
+	return funcProducer(func(_ context.Context, emit func(event.Event) error) error {
+		defer exited.Store(true)
+		for {
+			if err := emit(sampleEvent(ts, event.SourceJournald, "tick")); err != nil {
+				return err
+			}
+		}
+	})
+}
+
 func sampleEvent(t time.Time, src event.Source, msg string) event.Event {
 	return event.Event{
 		Time:     t.UTC(),
@@ -46,6 +76,7 @@ func sampleEvent(t time.Time, src event.Source, msg string) event.Event {
 func TestWindowContainsAndValidate(t *testing.T) {
 	base := time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC)
 	brt := time.FixedZone("BRT", -3*3600)
+	day := fanin.Window{Since: base, Until: base.Add(24 * time.Hour)}
 
 	tests := []struct {
 		name   string
@@ -53,48 +84,13 @@ func TestWindowContainsAndValidate(t *testing.T) {
 		ts     time.Time
 		want   bool
 	}{
-		{
-			name:   "unbounded accepts any timestamp",
-			window: fanin.Window{},
-			ts:     base,
-			want:   true,
-		},
-		{
-			name:   "since inclusive exact match",
-			window: fanin.Window{Since: base, Until: base.Add(24 * time.Hour)},
-			ts:     base,
-			want:   true,
-		},
-		{
-			name:   "one nanosecond before since excluded",
-			window: fanin.Window{Since: base, Until: base.Add(24 * time.Hour)},
-			ts:     base.Add(-time.Nanosecond),
-			want:   false,
-		},
-		{
-			name:   "one nanosecond before until included",
-			window: fanin.Window{Since: base, Until: base.Add(24 * time.Hour)},
-			ts:     base.Add(24*time.Hour - time.Nanosecond),
-			want:   true,
-		},
-		{
-			name:   "until exclusive exact match",
-			window: fanin.Window{Since: base, Until: base.Add(24 * time.Hour)},
-			ts:     base.Add(24 * time.Hour),
-			want:   false,
-		},
-		{
-			name:   "since-only open upper bound",
-			window: fanin.Window{Since: base},
-			ts:     base.Add(100 * time.Hour),
-			want:   true,
-		},
-		{
-			name:   "until-only open lower bound",
-			window: fanin.Window{Until: base},
-			ts:     base.Add(-100 * time.Hour),
-			want:   true,
-		},
+		{"unbounded accepts any timestamp", fanin.Window{}, base, true},
+		{"since inclusive exact match", day, base, true},
+		{"one nanosecond before since excluded", day, base.Add(-time.Nanosecond), false},
+		{"one nanosecond before until included", day, base.Add(24*time.Hour - time.Nanosecond), true},
+		{"until exclusive exact match", day, base.Add(24 * time.Hour), false},
+		{"since-only open upper bound", fanin.Window{Since: base}, base.Add(100 * time.Hour), true},
+		{"until-only open lower bound", fanin.Window{Until: base}, base.Add(-100 * time.Hour), true},
 		{
 			name: "compares instants across timezones",
 			window: fanin.Window{
@@ -153,39 +149,25 @@ func TestRunWaitsForAllProducersBeforeClosingStream(t *testing.T) {
 
 func TestRunMergesMultipleProducersAndAppliesWindow(t *testing.T) {
 	base := time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC)
-	window := fanin.Window{
-		Since: base,
-		Until: base.Add(24 * time.Hour),
-	}
+	window := fanin.Window{Since: base, Until: base.Add(24 * time.Hour)}
 
 	producers := []fanin.NamedProducer{
 		{
 			Name: "journald",
-			Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-				for _, ev := range []event.Event{
-					sampleEvent(base.Add(-time.Second), event.SourceJournald, "before"),
-					sampleEvent(base, event.SourceJournald, "start-inclusive"),
-					sampleEvent(base.Add(2*time.Hour), event.SourceJournald, "middle"),
-					sampleEvent(base.Add(24*time.Hour), event.SourceJournald, "end-exclusive"),
-				} {
-					if err := emit(ev); err != nil {
-						return err
-					}
-				}
-				return nil
-			}),
+			Producer: staticProducer(
+				sampleEvent(base.Add(-time.Second), event.SourceJournald, "before"),
+				sampleEvent(base, event.SourceJournald, "start-inclusive"),
+				sampleEvent(base.Add(2*time.Hour), event.SourceJournald, "middle"),
+				sampleEvent(base.Add(24*time.Hour), event.SourceJournald, "end-exclusive"),
+			),
 		},
 		{
-			Name: "dpkg",
-			Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-				return emit(sampleEvent(base.Add(5*time.Hour), event.SourceDpkg, "upgrade sudo"))
-			}),
+			Name:     "dpkg",
+			Producer: staticProducer(sampleEvent(base.Add(5*time.Hour), event.SourceDpkg, "upgrade sudo")),
 		},
 		{
-			Name: "apt",
-			Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-				return emit(sampleEvent(base.Add(6*time.Hour), event.SourceApt, "cmd=apt-get upgrade"))
-			}),
+			Name:     "apt",
+			Producer: staticProducer(sampleEvent(base.Add(6*time.Hour), event.SourceApt, "cmd=apt-get upgrade")),
 		},
 	}
 
@@ -197,79 +179,68 @@ func TestRunMergesMultipleProducersAndAppliesWindow(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, int64(4), stats.Total)
 	assert.Equal(t, int64(2), stats.Filtered)
-	assert.Equal(t, int64(2), stats.BySource[event.SourceJournald])
-	assert.Equal(t, int64(1), stats.BySource[event.SourceDpkg])
-	assert.Equal(t, int64(1), stats.BySource[event.SourceApt])
+	assert.Equal(t, map[event.Source]int64{
+		event.SourceJournald: 2,
+		event.SourceDpkg:     1,
+		event.SourceApt:      1,
+	}, stats.BySource)
 	assert.Len(t, got, 4)
 }
 
 func TestRunOptionalProducerErrorSemantics(t *testing.T) {
 	base := time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)
+	wrappedNotExist := fmt.Errorf("open /var/log/apt/history.log: %w", os.ErrNotExist)
 
-	t.Run("optional ignores wrapped ErrNotExist", func(t *testing.T) {
-		producers := []fanin.NamedProducer{
-			{
-				Name:     "missing-apt",
-				Optional: true,
-				Producer: funcProducer(func(_ context.Context, _ func(event.Event) error) error {
-					return fmt.Errorf("open /var/log/apt/history.log: %w", os.ErrNotExist)
-				}),
+	tests := []struct {
+		name      string
+		producers []fanin.NamedProducer
+		wantErr   error
+		wantTotal int64
+	}{
+		{
+			name: "optional ignores wrapped ErrNotExist",
+			producers: []fanin.NamedProducer{
+				{Name: "missing-apt", Optional: true, Producer: errProducer(wrappedNotExist)},
+				{Name: "journald", Producer: staticProducer(sampleEvent(base, event.SourceJournald, "ok"))},
 			},
-			{
-				Name: "journald",
-				Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-					return emit(sampleEvent(base, event.SourceJournald, "ok"))
-				}),
+			wantTotal: 1,
+		},
+		{
+			name: "optional still fails on non-NotExist error",
+			producers: []fanin.NamedProducer{
+				{Name: "unreadable-dpkg", Optional: true, Producer: errProducer(os.ErrPermission)},
 			},
-		}
-
-		stats, err := fanin.Run(context.Background(), producers, fanin.Options{}, func(event.Event) error { return nil })
-		require.NoError(t, err)
-		assert.Equal(t, int64(1), stats.Total)
-	})
-
-	t.Run("optional still fails on non-NotExist error", func(t *testing.T) {
-		producers := []fanin.NamedProducer{
-			{
-				Name:     "unreadable-dpkg",
-				Optional: true,
-				Producer: funcProducer(func(_ context.Context, _ func(event.Event) error) error {
-					return os.ErrPermission
-				}),
+			wantErr: os.ErrPermission,
+		},
+		{
+			name: "required fails on ErrNotExist",
+			producers: []fanin.NamedProducer{
+				{Name: "required-dpkg", Optional: false, Producer: errProducer(os.ErrNotExist)},
 			},
-		}
+			wantErr: os.ErrNotExist,
+		},
+	}
 
-		_, err := fanin.Run(context.Background(), producers, fanin.Options{}, func(event.Event) error { return nil })
-		require.ErrorIs(t, err, os.ErrPermission)
-	})
-
-	t.Run("required fails on ErrNotExist", func(t *testing.T) {
-		producers := []fanin.NamedProducer{
-			{
-				Name:     "required-dpkg",
-				Optional: false,
-				Producer: funcProducer(func(_ context.Context, _ func(event.Event) error) error {
-					return os.ErrNotExist
-				}),
-			},
-		}
-
-		_, err := fanin.Run(context.Background(), producers, fanin.Options{}, func(event.Event) error { return nil })
-		require.ErrorIs(t, err, os.ErrNotExist)
-	})
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			stats, err := fanin.Run(context.Background(), tc.producers, fanin.Options{}, discardConsume)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantTotal, stats.Total)
+		})
+	}
 }
 
-func TestRunCancelsSiblingsOnProducerError(t *testing.T) {
-	boom := errors.New("boom")
+func TestRunCancelsSiblingsAndJoinsErrorsDeterministically(t *testing.T) {
+	errA := errors.New("boom-a")
+	errB := errors.New("boom-b")
 	var siblingCanceled atomic.Bool
 
 	producers := []fanin.NamedProducer{
-		{
-			Name: "failing",
-			Producer: funcProducer(func(_ context.Context, _ func(event.Event) error) error {
-				return boom
-			}),
-		},
+		{Name: "first", Producer: errProducer(errA)},
 		{
 			Name: "slow-sibling",
 			Producer: funcProducer(func(ctx context.Context, _ func(event.Event) error) error {
@@ -278,10 +249,13 @@ func TestRunCancelsSiblingsOnProducerError(t *testing.T) {
 				return ctx.Err()
 			}),
 		},
+		{Name: "third", Producer: errProducer(errB)},
 	}
 
-	_, err := fanin.Run(context.Background(), producers, fanin.Options{}, func(event.Event) error { return nil })
-	require.ErrorIs(t, err, boom)
+	_, err := fanin.Run(context.Background(), producers, fanin.Options{}, discardConsume)
+	require.ErrorIs(t, err, errA)
+	require.ErrorIs(t, err, errB)
+	assert.Equal(t, "producer first: boom-a\nproducer third: boom-b", err.Error())
 	assert.True(t, siblingCanceled.Load())
 }
 
@@ -292,20 +266,7 @@ func TestRunCancelsProducersOnConsumeErrorWithoutOvercounting(t *testing.T) {
 	var calls int
 
 	producers := []fanin.NamedProducer{
-		{
-			Name: "endless",
-			Producer: funcProducer(func(ctx context.Context, emit func(event.Event) error) error {
-				defer producerDone.Store(true)
-				for {
-					if err := emit(sampleEvent(base, event.SourceJournald, "tick")); err != nil {
-						return err
-					}
-					if ctx.Err() != nil {
-						return ctx.Err()
-					}
-				}
-			}),
-		},
+		{Name: "endless", Producer: endlessProducer(base, &producerDone)},
 	}
 
 	stats, err := fanin.Run(context.Background(), producers, fanin.Options{BufferSize: 1}, func(event.Event) error {
@@ -327,17 +288,7 @@ func TestRunParentCancelStopsProducersCleanly(t *testing.T) {
 	var producerExited atomic.Bool
 
 	producers := []fanin.NamedProducer{
-		{
-			Name: "stream",
-			Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-				defer producerExited.Store(true)
-				for {
-					if err := emit(sampleEvent(base, event.SourceJournald, "msg")); err != nil {
-						return err
-					}
-				}
-			}),
-		},
+		{Name: "stream", Producer: endlessProducer(base, &producerExited)},
 	}
 
 	_, err := fanin.Run(ctx, producers, fanin.Options{BufferSize: 4}, func(event.Event) error {
@@ -354,21 +305,15 @@ func TestRunConcurrentStressSerializesConsumeAndConservesCounts(t *testing.T) {
 
 	const perProducer = 200
 	makeProd := func(src event.Source) fanin.NamedProducer {
-		return fanin.NamedProducer{
-			Name: string(src),
-			Producer: funcProducer(func(_ context.Context, emit func(event.Event) error) error {
-				for i := range perProducer {
-					ts := base.Add(time.Duration(i) * time.Second)
-					if i%4 == 0 {
-						ts = base.Add(-time.Second) // out of window
-					}
-					if err := emit(sampleEvent(ts, src, "m")); err != nil {
-						return err
-					}
-				}
-				return nil
-			}),
+		events := make([]event.Event, perProducer)
+		for i := range perProducer {
+			ts := base.Add(time.Duration(i) * time.Second)
+			if i%4 == 0 {
+				ts = base.Add(-time.Second) // out of window
+			}
+			events[i] = sampleEvent(ts, src, "m")
 		}
+		return fanin.NamedProducer{Name: string(src), Producer: staticProducer(events...)}
 	}
 
 	producers := []fanin.NamedProducer{
@@ -385,18 +330,18 @@ func TestRunConcurrentStressSerializesConsumeAndConservesCounts(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	totalProduced := int64(3 * perProducer)
-	assert.Equal(t, totalProduced, stats.Total+stats.Filtered)
+	assert.Equal(t, int64(3*perProducer), stats.Total+stats.Filtered)
 	assert.Equal(t, int64(450), stats.Total)
 	assert.Equal(t, int64(150), stats.Filtered)
-	assert.Equal(t, int64(150), stats.BySource[event.SourceJournald])
-	assert.Equal(t, int64(150), stats.BySource[event.SourceDpkg])
-	assert.Equal(t, int64(150), stats.BySource[event.SourceApt])
+	assert.Equal(t, map[event.Source]int64{
+		event.SourceJournald: 150,
+		event.SourceDpkg:     150,
+		event.SourceApt:      150,
+	}, stats.BySource)
 }
 
 func TestRunPreconditions(t *testing.T) {
 	now := time.Date(2026, 10, 8, 12, 0, 0, 0, time.UTC)
-	noop := func(event.Event) error { return nil }
 	canceledCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -407,39 +352,48 @@ func TestRunPreconditions(t *testing.T) {
 		opts      fanin.Options
 		consume   func(event.Event) error
 		wantErr   error
+		wantMsg   string
 	}{
 		{
 			name:    "nil consume",
 			ctx:     context.Background(),
-			consume: nil,
 			wantErr: fanin.ErrNilConsume,
 		},
 		{
 			name:    "invalid window equal endpoints",
 			ctx:     context.Background(),
 			opts:    fanin.Options{Window: fanin.Window{Since: now, Until: now}},
-			consume: noop,
+			consume: discardConsume,
 			wantErr: fanin.ErrInvalidWindow,
 		},
 		{
 			name:    "invalid window inverted endpoints",
 			ctx:     context.Background(),
 			opts:    fanin.Options{Window: fanin.Window{Since: now.Add(time.Hour), Until: now}},
-			consume: noop,
+			consume: discardConsume,
 			wantErr: fanin.ErrInvalidWindow,
 		},
 		{
 			name:    "canceled context",
 			ctx:     canceledCtx,
-			consume: noop,
+			consume: discardConsume,
 			wantErr: context.Canceled,
 		},
 		{
-			name:      "nil producer",
+			name:      "named nil producer",
 			ctx:       context.Background(),
 			producers: []fanin.NamedProducer{{Name: "bad"}},
-			consume:   noop,
+			consume:   discardConsume,
 			wantErr:   fanin.ErrNilProducer,
+			wantMsg:   "producer bad",
+		},
+		{
+			name:      "unnamed nil producer uses index fallback",
+			ctx:       context.Background(),
+			producers: []fanin.NamedProducer{{}},
+			consume:   discardConsume,
+			wantErr:   fanin.ErrNilProducer,
+			wantMsg:   "producer #0",
 		},
 	}
 
@@ -447,6 +401,9 @@ func TestRunPreconditions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := fanin.Run(tc.ctx, tc.producers, tc.opts, tc.consume)
 			require.ErrorIs(t, err, tc.wantErr)
+			if tc.wantMsg != "" {
+				assert.ErrorContains(t, err, tc.wantMsg)
+			}
 		})
 	}
 }
@@ -458,4 +415,39 @@ func TestRunEmptyProducers(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Zero(t, stats.Total)
+}
+
+func BenchmarkRun(b *testing.B) {
+	base := time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC)
+	window := fanin.Window{Since: base, Until: base.Add(time.Hour)}
+
+	makeEvents := func(src event.Source, n int) []event.Event {
+		evs := make([]event.Event, n)
+		for i := range n {
+			ts := base.Add(time.Duration(i) * time.Millisecond)
+			if i%2 == 0 {
+				ts = base.Add(-time.Second)
+			}
+			evs[i] = sampleEvent(ts, src, "bench")
+		}
+		return evs
+	}
+
+	producers := []fanin.NamedProducer{
+		{Name: "journald", Producer: staticProducer(makeEvents(event.SourceJournald, 500)...)},
+		{Name: "dpkg", Producer: staticProducer(makeEvents(event.SourceDpkg, 500)...)},
+		{Name: "apt", Producer: staticProducer(makeEvents(event.SourceApt, 500)...)},
+	}
+	opts := fanin.Options{Window: window}
+
+	b.ReportAllocs()
+	for b.Loop() {
+		stats, err := fanin.Run(context.Background(), producers, opts, discardConsume)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if stats.Total != 750 || stats.Filtered != 750 {
+			b.Fatalf("unexpected stats: %+v", stats)
+		}
+	}
 }
