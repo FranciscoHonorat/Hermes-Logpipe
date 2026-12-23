@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/FranciscoHonorat/logpipe/internal/dpkg"
 	"github.com/FranciscoHonorat/logpipe/internal/event"
+	"github.com/FranciscoHonorat/logpipe/internal/logio"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -47,6 +49,21 @@ func writeGzipFile(t *testing.T, path, content string) {
 	require.NoError(t, os.WriteFile(path, buf.Bytes(), 0o600))
 }
 
+func collectStream(
+	ctx context.Context,
+	r io.Reader,
+	host string,
+	loc *time.Location,
+	onErr logio.ParseErrorFunc,
+) ([]event.Event, error) {
+	var events []event.Event
+	err := dpkg.ParseStream(ctx, r, host, loc, func(ev event.Event) error {
+		events = append(events, ev)
+		return nil
+	}, onErr)
+	return events, err
+}
+
 func collectEvents(ctx context.Context, p *dpkg.Producer) ([]event.Event, error) {
 	var events []event.Event
 	err := p.Produce(ctx, func(ev event.Event) error {
@@ -58,9 +75,7 @@ func collectEvents(ctx context.Context, p *dpkg.Producer) ([]event.Event, error)
 
 func TestParseLine(t *testing.T) {
 	sp := mustLoadLocation(t, "America/Sao_Paulo")
-	tokyo := mustLoadLocation(t, "Asia/Tokyo")
 	ny := mustLoadLocation(t, "America/New_York")
-	kolkata := mustLoadLocation(t, "Asia/Kolkata")
 
 	t.Run("parses dpkg actions and converts local timezones to UTC", func(t *testing.T) {
 		tests := []struct {
@@ -80,7 +95,7 @@ func TestParseLine(t *testing.T) {
 			{
 				name:     "upgrade in Asia/Tokyo (UTC+9) crosses UTC date boundary",
 				line:     "2026-10-08 02:05:48 upgrade sudo:amd64 1.9.17p2-1ubuntu3.1 1.9.17p2-1ubuntu3.2",
-				loc:      tokyo,
+				loc:      mustLoadLocation(t, "Asia/Tokyo"),
 				wantTime: time.Date(2026, 10, 7, 17, 5, 48, 0, time.UTC),
 				wantMsg:  "upgrade sudo:amd64 1.9.17p2-1ubuntu3.1 1.9.17p2-1ubuntu3.2",
 			},
@@ -101,7 +116,7 @@ func TestParseLine(t *testing.T) {
 			{
 				name:     "trigproc in Asia/Kolkata (UTC+05:30) with trailing whitespace trimmed",
 				line:     "2026-10-08 06:00:00 trigproc man-db:amd64 2.13.1-1build1 <none>   ",
-				loc:      kolkata,
+				loc:      mustLoadLocation(t, "Asia/Kolkata"),
 				wantTime: time.Date(2026, 10, 8, 0, 30, 0, 0, time.UTC),
 				wantMsg:  "trigproc man-db:amd64 2.13.1-1build1 <none>",
 			},
@@ -139,14 +154,15 @@ func TestParseLine(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				ev, err := dpkg.ParseLine([]byte(tt.line), "host", tt.loc)
 				require.NoError(t, err)
-				assert.Equal(t, tt.wantTime, ev.Time)
 				assert.Equal(t, time.UTC, ev.Time.Location())
-				assert.Equal(t, event.SourceDpkg, ev.Source)
-				assert.Equal(t, "host", ev.Host)
-				assert.Equal(t, "dpkg", ev.Unit)
-				assert.Equal(t, event.Info, ev.Priority)
-				assert.Equal(t, tt.wantMsg, ev.Msg)
-				assert.Empty(t, ev.Cursor)
+				assert.Equal(t, event.Event{
+					Time:     tt.wantTime,
+					Source:   event.SourceDpkg,
+					Host:     "host",
+					Unit:     "dpkg",
+					Priority: event.Info,
+					Msg:      tt.wantMsg,
+				}, ev)
 				assert.NoError(t, ev.Validate())
 			})
 		}
@@ -192,7 +208,6 @@ func TestParseLine(t *testing.T) {
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
 				_, err := dpkg.ParseLine([]byte(tc.line), "host", time.UTC)
-				require.Error(t, err)
 				assert.ErrorIs(t, err, tc.wantErr)
 			})
 		}
@@ -202,27 +217,20 @@ func TestParseLine(t *testing.T) {
 func TestParseStream(t *testing.T) {
 	t.Run("handles empty and blank streams cleanly", func(t *testing.T) {
 		for _, input := range []string{"", "\n  \n\r\n"} {
-			count := 0
-			err := dpkg.ParseStream(context.Background(), strings.NewReader(input), "host", time.UTC, func(event.Event) error {
-				count++
-				return nil
-			}, nil)
+			got, err := collectStream(context.Background(), strings.NewReader(input), "host", time.UTC, nil)
 			require.NoError(t, err)
-			assert.Equal(t, 0, count)
+			assert.Empty(t, got)
 		}
 	})
 
 	t.Run("skips blank and malformed lines, reports sanitized errors, and emits valid lines", func(t *testing.T) {
 		var buf bytes.Buffer
-		buf.WriteString("2026-10-08 09:05:42 startup archives unpack\r\n")
-		buf.WriteString("\n")
+		buf.WriteString("2026-10-08 09:05:42 startup archives unpack\r\n\n")
 		buf.Write([]byte("corrupt "))
 		buf.Write([]byte{0xff, 0xfe})
-		buf.WriteString("\n")
-		buf.WriteString("2026-99-99 09:05:42 bad date\n")
+		buf.WriteString("\n2026-99-99 09:05:42 bad date\n")
 		buf.WriteString("2026-10-08 09:05:48 status installed sudo:amd64 1.9.17p2-1ubuntu3.2")
 
-		var got []event.Event
 		type badLine struct {
 			num int
 			raw string
@@ -230,15 +238,11 @@ func TestParseStream(t *testing.T) {
 		}
 		var bad []badLine
 
-		err := dpkg.ParseStream(
+		got, err := collectStream(
 			context.Background(),
 			&buf,
 			"host",
 			mustLoadLocation(t, "America/Sao_Paulo"),
-			func(ev event.Event) error {
-				got = append(got, ev)
-				return nil
-			},
 			func(lineNum int, raw string, err error) {
 				bad = append(bad, badLine{num: lineNum, raw: raw, err: err})
 			},
@@ -258,58 +262,44 @@ func TestParseStream(t *testing.T) {
 
 	t.Run("handles lines larger than 64KB, all-malformed streams, and nil onErr", func(t *testing.T) {
 		bigPayload := "configure " + strings.Repeat("a", 100*1024)
-		var got event.Event
-		err := dpkg.ParseStream(context.Background(), strings.NewReader("2026-10-08 09:05:42 "+bigPayload+"\n"), "host", time.UTC, func(ev event.Event) error {
-			got = ev
-			return nil
-		}, nil)
+		got, err := collectStream(context.Background(), strings.NewReader("2026-10-08 09:05:42 "+bigPayload+"\n"), "host", time.UTC, nil)
 		require.NoError(t, err)
-		assert.Equal(t, bigPayload, got.Msg)
+		require.Len(t, got, 1)
+		assert.Equal(t, bigPayload, got[0].Msg)
 
-		badOnly := "bad1\nbad2\n"
-		var badCount, emitCount int
-		err = dpkg.ParseStream(context.Background(), strings.NewReader(badOnly), "host", time.UTC, func(event.Event) error {
-			emitCount++
-			return nil
-		}, func(int, string, error) { badCount++ })
+		badCount := 0
+		got, err = collectStream(context.Background(), strings.NewReader("bad1\nbad2\n"), "host", time.UTC, func(int, string, error) { badCount++ })
 		require.NoError(t, err)
-		assert.Equal(t, 0, emitCount)
+		assert.Empty(t, got)
 		assert.Equal(t, 2, badCount)
 
-		var validCount int
-		err = dpkg.ParseStream(context.Background(), strings.NewReader("bad\n2026-10-08 09:05:42 startup archives unpack\n"), "host", time.UTC, func(event.Event) error {
-			validCount++
-			return nil
-		}, nil)
+		got, err = collectStream(context.Background(), strings.NewReader("bad\n2026-10-08 09:05:42 startup archives unpack\n"), "host", time.UTC, nil)
 		require.NoError(t, err)
-		assert.Equal(t, 1, validCount)
+		assert.Len(t, got, 1)
 	})
 
 	t.Run("returns ErrNilEmit, propagates emit/reader errors, and respects context cancellation", func(t *testing.T) {
-		assert.ErrorIs(t, dpkg.ParseStream(context.Background(), strings.NewReader(""), "host", time.UTC, nil, nil), dpkg.ErrNilEmit)
-
-		sentinel := errors.New("downstream error")
 		lines := "2026-10-08 09:05:42 startup archives unpack\n2026-10-08 09:05:43 startup packages configure\n"
-		seen := 0
-		err := dpkg.ParseStream(context.Background(), strings.NewReader(lines), "host", time.UTC, func(event.Event) error {
-			seen++
-			return sentinel
-		}, nil)
-		assert.ErrorIs(t, err, sentinel)
-		assert.Equal(t, 1, seen)
+
+		assert.ErrorIs(t, dpkg.ParseStream(context.Background(), strings.NewReader(""), "host", time.UTC, nil, nil), dpkg.ErrNilEmit)
 
 		ioErr := errors.New("read failed")
 		assert.ErrorIs(t, dpkg.ParseStream(context.Background(), errReader{err: ioErr}, "host", time.UTC, discardEmit, nil), ioErr)
 
 		preCanceled, preCancel := context.WithCancel(context.Background())
 		preCancel()
-		seen = 0
-		err = dpkg.ParseStream(preCanceled, strings.NewReader(lines), "host", time.UTC, func(event.Event) error {
-			seen++
-			return nil
-		}, nil)
+		got, err := collectStream(preCanceled, strings.NewReader(lines), "host", time.UTC, nil)
 		assert.ErrorIs(t, err, context.Canceled)
-		assert.Equal(t, 0, seen)
+		assert.Empty(t, got)
+
+		sentinel := errors.New("downstream error")
+		seen := 0
+		err = dpkg.ParseStream(context.Background(), strings.NewReader(lines), "host", time.UTC, func(event.Event) error {
+			seen++
+			return sentinel
+		}, nil)
+		assert.ErrorIs(t, err, sentinel)
+		assert.Equal(t, 1, seen)
 
 		ctx, cancel := context.WithCancel(context.Background())
 		seen = 0
@@ -327,15 +317,13 @@ func TestParseStream(t *testing.T) {
 		require.NoError(t, err)
 		defer func() { _ = f.Close() }()
 
-		sp := mustLoadLocation(t, "America/Sao_Paulo")
 		var out bytes.Buffer
 		var count, parseErrs int
-
 		err = dpkg.ParseStream(
 			context.Background(),
 			f,
 			"host",
-			sp,
+			mustLoadLocation(t, "America/Sao_Paulo"),
 			func(ev event.Event) error {
 				count++
 				assert.Equal(t, event.SourceDpkg, ev.Source)
@@ -356,8 +344,6 @@ func TestParseStream(t *testing.T) {
 func TestProducerProduce(t *testing.T) {
 	t.Run("reads rotated .log.2.gz, .log.1, and .log chronologically across month rollover", func(t *testing.T) {
 		base := filepath.Join(t.TempDir(), "dpkg.log")
-		sp := mustLoadLocation(t, "America/Sao_Paulo")
-
 		writeGzipFile(t, base+".2.gz", "2026-08-31 23:30:00 install oldpkg:amd64 <none> 1.0\n")
 		writePlainFile(t, base+".1", "2026-09-30 23:45:00 upgrade midpkg:amd64 1.0 1.1\nmalformed-line\n")
 		writePlainFile(t, base, "2026-10-01 00:15:00 status installed newpkg:amd64 2.0\n")
@@ -366,7 +352,7 @@ func TestProducerProduce(t *testing.T) {
 		p := dpkg.NewProducer(dpkg.Options{
 			Path:     base,
 			Host:     "ubuntu-host",
-			Location: sp,
+			Location: mustLoadLocation(t, "America/Sao_Paulo"),
 			OnParseErr: func(lineNum int, _ string, err error) {
 				parseErrs++
 				assert.Equal(t, 2, lineNum)
@@ -392,10 +378,7 @@ func TestProducerProduce(t *testing.T) {
 		base := filepath.Join(t.TempDir(), "dpkg.log")
 		writePlainFile(t, base, "2026-10-08 09:05:42 startup archives unpack\n")
 
-		got, err := collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{
-			Path:     base,
-			Location: time.UTC,
-		}))
+		got, err := collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{Path: base, Location: time.UTC}))
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assert.NotEmpty(t, got[0].Host)
@@ -406,11 +389,7 @@ func TestProducerProduce(t *testing.T) {
 		gzOnly := filepath.Join(dir, "single.log.1.gz")
 		writeGzipFile(t, gzOnly, "2026-10-08 09:05:42 startup archives unpack\n")
 
-		got, err := collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{
-			Path:     gzOnly,
-			Host:     "host",
-			Location: time.UTC,
-		}))
+		got, err := collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{Path: gzOnly, Host: "host", Location: time.UTC}))
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 
@@ -419,28 +398,45 @@ func TestProducerProduce(t *testing.T) {
 		writePlainFile(t, mixed+".1", "2026-10-08 09:05:42 startup packages configure\n")
 		writePlainFile(t, mixed, "")
 
-		got, err = collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{
-			Path:     mixed,
-			Host:     "host",
-			Location: time.UTC,
-		}))
+		got, err = collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{Path: mixed, Host: "host", Location: time.UTC}))
 		require.NoError(t, err)
 		require.Len(t, got, 1)
 		assert.Equal(t, "startup packages configure", got[0].Msg)
 	})
 
-	t.Run("unhappy paths and cancellation", func(t *testing.T) {
+	t.Run("rejects invalid preconditions and corrupt files", func(t *testing.T) {
 		dir := t.TempDir()
-
-		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: filepath.Join(dir, "dpkg.log")}).Produce(context.Background(), nil), dpkg.ErrNilEmit)
-		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: "   "}).Produce(context.Background(), discardEmit), os.ErrInvalid)
-		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: filepath.Join(dir, "missing.log")}).Produce(context.Background(), discardEmit), os.ErrNotExist)
-
 		corruptBase := filepath.Join(dir, "corrupt.log")
 		writePlainFile(t, corruptBase+".1.gz", "not-gzip")
-		assert.Error(t, dpkg.NewProducer(dpkg.Options{Path: corruptBase}).Produce(context.Background(), discardEmit))
 
-		rotBase := filepath.Join(dir, "rot.log")
+		preCanceled, preCancel := context.WithCancel(context.Background())
+		preCancel()
+
+		cases := []struct {
+			name    string
+			ctx     context.Context
+			path    string
+			emit    func(event.Event) error
+			wantErr error
+		}{
+			{name: "nil emit", ctx: context.Background(), path: filepath.Join(dir, "dpkg.log"), emit: nil, wantErr: dpkg.ErrNilEmit},
+			{name: "whitespace path", ctx: context.Background(), path: "   ", emit: discardEmit, wantErr: os.ErrInvalid},
+			{name: "missing file", ctx: context.Background(), path: filepath.Join(dir, "missing.log"), emit: discardEmit, wantErr: os.ErrNotExist},
+			{name: "already canceled context", ctx: preCanceled, path: corruptBase, emit: discardEmit, wantErr: context.Canceled},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				err := dpkg.NewProducer(dpkg.Options{Path: tc.path}).Produce(tc.ctx, tc.emit)
+				assert.ErrorIs(t, err, tc.wantErr)
+			})
+		}
+
+		assert.Error(t, dpkg.NewProducer(dpkg.Options{Path: corruptBase}).Produce(context.Background(), discardEmit))
+	})
+
+	t.Run("stops across rotated files on emit error or mid-stream context cancellation", func(t *testing.T) {
+		rotBase := filepath.Join(t.TempDir(), "rot.log")
 		writePlainFile(t, rotBase+".1", "2026-10-07 10:00:00 startup archives unpack\n")
 		writePlainFile(t, rotBase, "2026-10-08 10:00:00 startup packages configure\n")
 
@@ -452,10 +448,6 @@ func TestProducerProduce(t *testing.T) {
 		})
 		assert.ErrorIs(t, err, sentinel)
 		assert.Equal(t, 1, seen)
-
-		preCanceled, preCancel := context.WithCancel(context.Background())
-		preCancel()
-		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: rotBase}).Produce(preCanceled, discardEmit), context.Canceled)
 
 		midCtx, midCancel := context.WithCancel(context.Background())
 		seen = 0
