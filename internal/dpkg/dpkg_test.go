@@ -105,6 +105,34 @@ func TestParseLine(t *testing.T) {
 				wantTime: time.Date(2026, 10, 8, 0, 30, 0, 0, time.UTC),
 				wantMsg:  "trigproc man-db:amd64 2.13.1-1build1 <none>",
 			},
+			{
+				name:     "leap day and month rollover to UTC",
+				line:     "2028-02-29 23:30:00 install leap-pkg:amd64 <none> 1.0",
+				loc:      sp,
+				wantTime: time.Date(2028, 3, 1, 2, 30, 0, 0, time.UTC),
+				wantMsg:  "install leap-pkg:amd64 <none> 1.0",
+			},
+			{
+				name:     "year rollover to UTC",
+				line:     "2026-12-31 23:30:00 upgrade tzdata:all 2026a 2026b",
+				loc:      sp,
+				wantTime: time.Date(2027, 1, 1, 2, 30, 0, 0, time.UTC),
+				wantMsg:  "upgrade tzdata:all 2026a 2026b",
+			},
+			{
+				name:     "leading spaces, multiple spaces before action, and valid multi-byte UTF-8",
+				line:     "  2026-10-08 09:05:42   configure ação-pkg:amd64 1.0 <none>",
+				loc:      time.UTC,
+				wantTime: time.Date(2026, 10, 8, 9, 5, 42, 0, time.UTC),
+				wantMsg:  "configure ação-pkg:amd64 1.0 <none>",
+			},
+			{
+				name:     "minimum valid 1-char message",
+				line:     "2026-10-08 09:05:42 x",
+				loc:      time.UTC,
+				wantTime: time.Date(2026, 10, 8, 9, 5, 42, 0, time.UTC),
+				wantMsg:  "x",
+			},
 		}
 
 		for _, tt := range tests {
@@ -156,7 +184,9 @@ func TestParseLine(t *testing.T) {
 			{name: "non-space separator after timestamp", line: "2026-10-08 09:05:42\tupgrade foo", wantErr: dpkg.ErrMalformedLine},
 			{name: "missing space after timestamp", line: "2026-10-08 09:05:42upgrade foo", wantErr: dpkg.ErrMalformedLine},
 			{name: "invalid calendar date", line: "2026-13-45 09:05:42 upgrade foo", wantErr: dpkg.ErrInvalidTimestamp},
+			{name: "non-leap year Feb 29", line: "2026-02-29 10:00:00 upgrade foo", wantErr: dpkg.ErrInvalidTimestamp},
 			{name: "non-numeric timestamp", line: "abcd-ef-gh ij:kl:mn upgrade foo", wantErr: dpkg.ErrInvalidTimestamp},
+			{name: "non-UTF-8 byte inside timestamp", line: "2026-10-\xff8 09:05:42 upgrade foo", wantErr: dpkg.ErrInvalidTimestamp},
 		}
 
 		for _, tc := range cases {
@@ -226,6 +256,35 @@ func TestParseStream(t *testing.T) {
 		assert.ErrorIs(t, bad[1].err, dpkg.ErrInvalidTimestamp)
 	})
 
+	t.Run("handles lines larger than 64KB, all-malformed streams, and nil onErr", func(t *testing.T) {
+		bigPayload := "configure " + strings.Repeat("a", 100*1024)
+		var got event.Event
+		err := dpkg.ParseStream(context.Background(), strings.NewReader("2026-10-08 09:05:42 "+bigPayload+"\n"), "host", time.UTC, func(ev event.Event) error {
+			got = ev
+			return nil
+		}, nil)
+		require.NoError(t, err)
+		assert.Equal(t, bigPayload, got.Msg)
+
+		badOnly := "bad1\nbad2\n"
+		var badCount, emitCount int
+		err = dpkg.ParseStream(context.Background(), strings.NewReader(badOnly), "host", time.UTC, func(event.Event) error {
+			emitCount++
+			return nil
+		}, func(int, string, error) { badCount++ })
+		require.NoError(t, err)
+		assert.Equal(t, 0, emitCount)
+		assert.Equal(t, 2, badCount)
+
+		var validCount int
+		err = dpkg.ParseStream(context.Background(), strings.NewReader("bad\n2026-10-08 09:05:42 startup archives unpack\n"), "host", time.UTC, func(event.Event) error {
+			validCount++
+			return nil
+		}, nil)
+		require.NoError(t, err)
+		assert.Equal(t, 1, validCount)
+	})
+
 	t.Run("returns ErrNilEmit, propagates emit/reader errors, and respects context cancellation", func(t *testing.T) {
 		assert.ErrorIs(t, dpkg.ParseStream(context.Background(), strings.NewReader(""), "host", time.UTC, nil, nil), dpkg.ErrNilEmit)
 
@@ -241,6 +300,16 @@ func TestParseStream(t *testing.T) {
 
 		ioErr := errors.New("read failed")
 		assert.ErrorIs(t, dpkg.ParseStream(context.Background(), errReader{err: ioErr}, "host", time.UTC, discardEmit, nil), ioErr)
+
+		preCanceled, preCancel := context.WithCancel(context.Background())
+		preCancel()
+		seen = 0
+		err = dpkg.ParseStream(preCanceled, strings.NewReader(lines), "host", time.UTC, func(event.Event) error {
+			seen++
+			return nil
+		}, nil)
+		assert.ErrorIs(t, err, context.Canceled)
+		assert.Equal(t, 0, seen)
 
 		ctx, cancel := context.WithCancel(context.Background())
 		seen = 0
@@ -332,10 +401,39 @@ func TestProducerProduce(t *testing.T) {
 		assert.NotEmpty(t, got[0].Host)
 	})
 
+	t.Run("supports explicit .gz path and empty files mixed in rotation", func(t *testing.T) {
+		dir := t.TempDir()
+		gzOnly := filepath.Join(dir, "single.log.1.gz")
+		writeGzipFile(t, gzOnly, "2026-10-08 09:05:42 startup archives unpack\n")
+
+		got, err := collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{
+			Path:     gzOnly,
+			Host:     "host",
+			Location: time.UTC,
+		}))
+		require.NoError(t, err)
+		require.Len(t, got, 1)
+
+		mixed := filepath.Join(dir, "mixed.log")
+		writeGzipFile(t, mixed+".2.gz", "")
+		writePlainFile(t, mixed+".1", "2026-10-08 09:05:42 startup packages configure\n")
+		writePlainFile(t, mixed, "")
+
+		got, err = collectEvents(context.Background(), dpkg.NewProducer(dpkg.Options{
+			Path:     mixed,
+			Host:     "host",
+			Location: time.UTC,
+		}))
+		require.NoError(t, err)
+		require.Len(t, got, 1)
+		assert.Equal(t, "startup packages configure", got[0].Msg)
+	})
+
 	t.Run("unhappy paths and cancellation", func(t *testing.T) {
 		dir := t.TempDir()
 
 		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: filepath.Join(dir, "dpkg.log")}).Produce(context.Background(), nil), dpkg.ErrNilEmit)
+		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: "   "}).Produce(context.Background(), discardEmit), os.ErrInvalid)
 		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: filepath.Join(dir, "missing.log")}).Produce(context.Background(), discardEmit), os.ErrNotExist)
 
 		corruptBase := filepath.Join(dir, "corrupt.log")
@@ -355,9 +453,19 @@ func TestProducerProduce(t *testing.T) {
 		assert.ErrorIs(t, err, sentinel)
 		assert.Equal(t, 1, seen)
 
-		ctx, cancel := context.WithCancel(context.Background())
-		cancel()
-		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: rotBase}).Produce(ctx, discardEmit), context.Canceled)
+		preCanceled, preCancel := context.WithCancel(context.Background())
+		preCancel()
+		assert.ErrorIs(t, dpkg.NewProducer(dpkg.Options{Path: rotBase}).Produce(preCanceled, discardEmit), context.Canceled)
+
+		midCtx, midCancel := context.WithCancel(context.Background())
+		seen = 0
+		err = dpkg.NewProducer(dpkg.Options{Path: rotBase, Location: time.UTC}).Produce(midCtx, func(event.Event) error {
+			seen++
+			midCancel()
+			return nil
+		})
+		assert.ErrorIs(t, err, context.Canceled)
+		assert.Equal(t, 1, seen)
 	})
 
 	t.Run("supports concurrent reusable Produce calls without data races", func(t *testing.T) {
