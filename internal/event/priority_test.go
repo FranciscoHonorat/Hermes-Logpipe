@@ -110,4 +110,29 @@ func TestPriority(t *testing.T) {
 			assert.Equal(t, tt.valid, tt.level.Valid())
 		}
 	})
+
+	t.Run("FromSyslogCode maps 0..7 and rejects out-of-range codes", func(t *testing.T) {
+		tests := []struct {
+			code    int
+			want    event.PriorityLevel
+			wantErr error
+		}{
+			{0, event.Emerg, nil},
+			{1, event.Alert, nil},
+			{2, event.Crit, nil},
+			{3, event.Err, nil},
+			{4, event.Warning, nil},
+			{5, event.Notice, nil},
+			{6, event.Info, nil},
+			{7, event.Debug, nil},
+			{-1, event.PriorityLevel(-1), event.ErrPriorityLevelNotFound},
+			{8, event.PriorityLevel(-1), event.ErrPriorityLevelNotFound},
+		}
+
+		for _, tt := range tests {
+			got, err := event.FromSyslogCode(tt.code)
+			assert.Equal(t, tt.want, got)
+			assert.ErrorIs(t, err, tt.wantErr)
+		}
+	})
 }
