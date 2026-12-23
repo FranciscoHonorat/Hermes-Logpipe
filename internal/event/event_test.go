@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"testing"
 	"time"
 
@@ -18,6 +19,16 @@ type failingWriter struct {
 
 func (w failingWriter) Write(_ []byte) (int, error) {
 	return 0, w.err
+}
+
+func marshalToMap(t *testing.T, ev event.Event) map[string]any {
+	t.Helper()
+	data, err := json.Marshal(ev)
+	require.NoError(t, err)
+
+	var raw map[string]any
+	require.NoError(t, json.Unmarshal(data, &raw))
+	return raw
 }
 
 func TestSourceValid(t *testing.T) {
@@ -159,7 +170,7 @@ func TestEventJSONContract(t *testing.T) {
 		brt := time.FixedZone("BRT", -3*60*60)
 		localTime := time.Date(2026, 10, 10, 9, 39, 58, 858499000, brt)
 
-		ev := event.Event{
+		raw := marshalToMap(t, event.Event{
 			Time:     localTime,
 			Source:   event.SourceJournald,
 			Host:     "host",
@@ -167,13 +178,7 @@ func TestEventJSONContract(t *testing.T) {
 			Priority: event.Info,
 			Msg:      "daemon ready",
 			Cursor:   "s=c1c905;i=1",
-		}
-
-		data, err := json.Marshal(ev)
-		require.NoError(t, err)
-
-		var raw map[string]any
-		require.NoError(t, json.Unmarshal(data, &raw))
+		})
 
 		assert.Equal(t, "2026-10-10T12:39:58.858499Z", raw["time"])
 		assert.Equal(t, "journald", raw["source"])
@@ -186,7 +191,7 @@ func TestEventJSONContract(t *testing.T) {
 	})
 
 	t.Run("marshals Emerg as priority 0 and level emerg", func(t *testing.T) {
-		ev := event.Event{
+		raw := marshalToMap(t, event.Event{
 			Time:     time.Date(2026, 10, 10, 12, 0, 0, 0, time.UTC),
 			Source:   event.SourceJournald,
 			Host:     "host",
@@ -194,13 +199,7 @@ func TestEventJSONContract(t *testing.T) {
 			Priority: event.Emerg,
 			Msg:      "kernel panic",
 			Cursor:   "s=1",
-		}
-
-		data, err := json.Marshal(ev)
-		require.NoError(t, err)
-
-		var raw map[string]any
-		require.NoError(t, json.Unmarshal(data, &raw))
+		})
 
 		prio, hasPrio := raw["priority"]
 		require.True(t, hasPrio, "priority 0 must not be omitted")
@@ -209,19 +208,13 @@ func TestEventJSONContract(t *testing.T) {
 	})
 
 	t.Run("omits priority and level when PrioridadeAusente and omits empty cursor", func(t *testing.T) {
-		ev := event.Event{
+		raw := marshalToMap(t, event.Event{
 			Time:   time.Date(2026, 10, 8, 12, 5, 42, 0, time.UTC),
 			Source: event.SourceDpkg,
 			Host:   "host",
 			Unit:   "dpkg",
 			Msg:    "configure foo <none>",
-		}
-
-		data, err := json.Marshal(ev)
-		require.NoError(t, err)
-
-		var raw map[string]any
-		require.NoError(t, json.Unmarshal(data, &raw))
+		})
 
 		assert.Equal(t, "2026-10-08T12:05:42Z", raw["time"])
 		_, hasPrio := raw["priority"]
@@ -340,8 +333,14 @@ func TestEventJSONContract(t *testing.T) {
 				wantErr: event.ErrMissingTime,
 			},
 			{
-				name: "non-RFC3339 time",
-				raw:  `{"time":"2026-10-10 12:00:00","source":"journald"}`,
+				name:    "non-RFC3339 time",
+				raw:     `{"time":"2026-10-10 12:00:00","source":"journald"}`,
+				wantErr: event.ErrInvalidTime,
+			},
+			{
+				name:    "zero RFC3339 time",
+				raw:     `{"time":"0001-01-01T00:00:00Z","source":"journald"}`,
+				wantErr: event.ErrMissingTime,
 			},
 			{
 				name:    "invalid source",
@@ -437,4 +436,23 @@ func TestWriteJSONL(t *testing.T) {
 		err := event.WriteJSONL(failingWriter{err: writeErr}, ev)
 		assert.ErrorIs(t, err, writeErr)
 	})
+}
+
+func BenchmarkWriteJSONL(b *testing.B) {
+	ev := event.Event{
+		Time:     time.Date(2026, 10, 10, 12, 39, 58, 858499000, time.UTC),
+		Source:   event.SourceJournald,
+		Host:     "host",
+		Unit:     "snapd.service",
+		Priority: event.Info,
+		Msg:      "storehelpers.go:919: cannot refresh: snap has no updates available",
+		Cursor:   "s=c1c905cba31247189c4c57d2605ee69d;i=4d5ee1",
+	}
+
+	b.ReportAllocs()
+	for b.Loop() {
+		if err := event.WriteJSONL(io.Discard, ev); err != nil {
+			b.Fatal(err)
+		}
+	}
 }

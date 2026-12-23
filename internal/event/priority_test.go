@@ -1,6 +1,7 @@
 package event_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/FranciscoHonorat/logpipe/internal/event"
@@ -65,10 +66,10 @@ func TestPriority(t *testing.T) {
 			{"warn\n", event.Warning, nil},
 		}
 		for _, tt := range tests {
-			t.Run(tt.expected.String(), func(t *testing.T) {
+			t.Run(fmt.Sprintf("%q", tt.level), func(t *testing.T) {
 				actual, err := event.ParsePriorityLevel(tt.level)
-				assert.Equal(t, tt.expected.String(), actual.String())
-				assert.Equal(t, tt.expectedErr, err)
+				assert.Equal(t, tt.expected, actual)
+				assert.ErrorIs(t, err, tt.expectedErr)
 			})
 		}
 	})

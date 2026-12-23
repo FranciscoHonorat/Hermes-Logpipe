@@ -22,9 +22,31 @@ const (
 	Debug
 )
 
+const (
+	minSyslogCode = 0
+	maxSyslogCode = int(Debug - Emerg)
+)
+
+var priorityNames = [...]string{
+	Emerg:   "emerg",
+	Alert:   "alert",
+	Crit:    "crit",
+	Err:     "err",
+	Warning: "warning",
+	Notice:  "notice",
+	Info:    "info",
+	Debug:   "debug",
+}
+
+var priorityAliases = map[string]PriorityLevel{
+	"panic": Emerg,
+	"error": Err,
+	"warn":  Warning,
+}
+
 // Valid reports whether p is PrioridadeAusente or a recognized syslog priority level.
 func (p PriorityLevel) Valid() bool {
-	return p >= PrioridadeAusente && p <= Debug
+	return p == PrioridadeAusente || p.IsSet()
 }
 
 // IsSet reports whether p represents an explicit syslog priority level (Emerg through Debug).
@@ -42,28 +64,13 @@ func (p PriorityLevel) SyslogCode() (int, bool) {
 
 // String returns the canonical lowercase name of the priority level.
 func (p PriorityLevel) String() string {
-	switch p {
-	case PrioridadeAusente:
+	if p == PrioridadeAusente {
 		return "missing priority"
-	case Emerg:
-		return "emerg"
-	case Alert:
-		return "alert"
-	case Crit:
-		return "crit"
-	case Err:
-		return "err"
-	case Warning:
-		return "warning"
-	case Notice:
-		return "notice"
-	case Info:
-		return "info"
-	case Debug:
-		return "debug"
-	default:
-		return fmt.Sprintf("unknown priority level: %d", p)
 	}
+	if p.IsSet() {
+		return priorityNames[p]
+	}
+	return fmt.Sprintf("unknown priority level: %d", p)
 }
 
 // ParsePriorityLevel parses a syslog numeric code ("0".."7") or level name into a PriorityLevel.
@@ -72,31 +79,20 @@ func ParsePriorityLevel(s string) (PriorityLevel, error) {
 	if code, err := strconv.Atoi(s); err == nil {
 		return FromSyslogCode(code)
 	}
-	switch s {
-	case "emerg", "panic":
-		return Emerg, nil
-	case "alert":
-		return Alert, nil
-	case "crit":
-		return Crit, nil
-	case "err", "error":
-		return Err, nil
-	case "warning", "warn":
-		return Warning, nil
-	case "notice":
-		return Notice, nil
-	case "info":
-		return Info, nil
-	case "debug":
-		return Debug, nil
-	default:
-		return PriorityLevel(-1), ErrPriorityLevelNotFound
+	for p := Emerg; p <= Debug; p++ {
+		if priorityNames[p] == s {
+			return p, nil
+		}
 	}
+	if p, ok := priorityAliases[s]; ok {
+		return p, nil
+	}
+	return PriorityLevel(-1), ErrPriorityLevelNotFound
 }
 
 // FromSyslogCode converts a numeric syslog severity code (0..7) into a PriorityLevel.
 func FromSyslogCode(code int) (PriorityLevel, error) {
-	if code < 0 || code > 7 {
+	if code < minSyslogCode || code > maxSyslogCode {
 		return PriorityLevel(-1), ErrPriorityLevelNotFound
 	}
 	return Emerg + PriorityLevel(code), nil

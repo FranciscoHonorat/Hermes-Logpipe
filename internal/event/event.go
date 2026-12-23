@@ -87,7 +87,7 @@ func encodeLine(e Event) ([]byte, error) {
 	}
 	if code, ok := e.Priority.SyslogCode(); ok {
 		w.Priority = &code
-		w.Level = e.Priority.String()
+		w.Level = e.Level()
 	}
 
 	var buf bytes.Buffer
@@ -114,12 +114,10 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 	if err := json.Unmarshal(data, &w); err != nil {
 		return err
 	}
-	if w.Time == "" {
-		return ErrMissingTime
-	}
-	ts, err := time.Parse(time.RFC3339Nano, w.Time)
+
+	ts, err := parseWireTime(w.Time)
 	if err != nil {
-		return fmt.Errorf("invalid event time %q: %w", w.Time, err)
+		return err
 	}
 
 	prio, err := resolveWirePriority(w.Priority, w.Level)
@@ -128,7 +126,7 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 	}
 
 	decoded := Event{
-		Time:     ts.UTC(),
+		Time:     ts,
 		Source:   w.Source,
 		Host:     w.Host,
 		Unit:     w.Unit,
@@ -142,6 +140,17 @@ func (e *Event) UnmarshalJSON(data []byte) error {
 
 	*e = decoded
 	return nil
+}
+
+func parseWireTime(raw string) (time.Time, error) {
+	if raw == "" {
+		return time.Time{}, ErrMissingTime
+	}
+	ts, err := time.Parse(time.RFC3339Nano, raw)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%w %q: %w", ErrInvalidTime, raw, err)
+	}
+	return ts.UTC(), nil
 }
 
 func resolveWirePriority(code *int, level string) (PriorityLevel, error) {
