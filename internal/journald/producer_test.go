@@ -5,8 +5,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/FranciscoHonorat/logpipe/internal/event"
 	"github.com/FranciscoHonorat/logpipe/internal/journald"
@@ -46,6 +48,10 @@ func TestOptionsArgs(t *testing.T) {
 			"-f",
 			"--user", "-u", "app.service",
 		}, opts.Args())
+
+		got := opts.Args()
+		got[len(got)-1] = "mutated"
+		assert.Equal(t, "app.service", opts.ExtraArgs[2])
 	})
 }
 
@@ -252,5 +258,83 @@ sleep 30
 		p := journald.NewProducer(journald.Options{Binary: bin, Follow: true})
 		err := p.Produce(ctx, func(event.Event) error { return nil })
 		assert.ErrorIs(t, err, context.DeadlineExceeded)
+	})
+
+	t.Run("returns error when binary is not executable", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "not-exec")
+		require.NoError(t, os.WriteFile(path, []byte("#!/bin/sh\nexit 0\n"), 0o600))
+
+		p := journald.NewProducer(journald.Options{Binary: path})
+		err := p.Produce(context.Background(), func(event.Event) error { return nil })
+		assert.ErrorIs(t, err, os.ErrPermission)
+	})
+
+	t.Run("emits earlier valid events and still returns ErrCommandFailed when subprocess later fails", func(t *testing.T) {
+		bin := writeFakeScript(t, `
+printf '%s\n' '{"__REALTIME_TIMESTAMP":"1000","MESSAGE":"before-crash"}'
+echo "journal corrupted" >&2
+exit 1
+`)
+		p := journald.NewProducer(journald.Options{Binary: bin})
+
+		var got []event.Event
+		err := p.Produce(context.Background(), func(ev event.Event) error {
+			got = append(got, ev)
+			return nil
+		})
+		require.ErrorIs(t, err, journald.ErrCommandFailed)
+		assert.Contains(t, err.Error(), "journal corrupted")
+		require.Len(t, got, 1)
+		assert.Equal(t, "before-crash", got[0].Msg)
+	})
+
+	t.Run("sanitizes non-UTF-8 stderr and ignores whitespace-only stderr on failure", func(t *testing.T) {
+		nonUTF8Bin := writeFakeScript(t, `printf 'err \377\376 detail\n' >&2; exit 1`)
+		err := journald.NewProducer(journald.Options{Binary: nonUTF8Bin}).Produce(context.Background(), func(event.Event) error {
+			return nil
+		})
+		require.ErrorIs(t, err, journald.ErrCommandFailed)
+		assert.True(t, utf8.ValidString(err.Error()))
+		assert.Contains(t, err.Error(), "\uFFFD")
+
+		wsBin := writeFakeScript(t, `printf '   \n\t\n' >&2; exit 2`)
+		err = journald.NewProducer(journald.Options{Binary: wsBin}).Produce(context.Background(), func(event.Event) error {
+			return nil
+		})
+		require.ErrorIs(t, err, journald.ErrCommandFailed)
+		assert.Equal(t, "journalctl command failed: exit status 2", err.Error())
+	})
+
+	t.Run("does not hang when subprocess ignores SIGTERM", func(t *testing.T) {
+		bin := writeFakeScript(t, `trap '' TERM; sleep 30`)
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		defer cancel()
+
+		p := journald.NewProducer(journald.Options{Binary: bin, Follow: true})
+		start := time.Now()
+		err := p.Produce(ctx, func(event.Event) error { return nil })
+		assert.ErrorIs(t, err, context.DeadlineExceeded)
+		assert.Less(t, time.Since(start), 3*time.Second)
+	})
+
+	t.Run("supports concurrent reusable Produce calls without data races", func(t *testing.T) {
+		bin := writeFakeScript(t, `printf '%s\n' '{"__REALTIME_TIMESTAMP":"1000","MESSAGE":"ok"}'`)
+		p := journald.NewProducer(journald.Options{Binary: bin})
+
+		var wg sync.WaitGroup
+		for range 4 {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				count := 0
+				err := p.Produce(context.Background(), func(event.Event) error {
+					count++
+					return nil
+				})
+				assert.NoError(t, err)
+				assert.Equal(t, 1, count)
+			}()
+		}
+		wg.Wait()
 	})
 }

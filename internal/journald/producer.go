@@ -108,7 +108,7 @@ func (p *Producer) Produce(ctx context.Context, emit func(event.Event) error) er
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}
-	return formatCommandError(waitErr, stderr.String())
+	return formatCommandError(waitErr, stderr.Bytes())
 }
 
 func (p *Producer) buildCommand(ctx context.Context) *exec.Cmd {
@@ -126,11 +126,11 @@ func (p *Producer) buildCommand(ctx context.Context) *exec.Cmd {
 	return cmd
 }
 
-func formatCommandError(waitErr error, stderr string) error {
+func formatCommandError(waitErr error, stderr []byte) error {
 	if waitErr == nil {
 		return nil
 	}
-	if msg := strings.TrimSpace(stderr); msg != "" {
+	if msg := strings.TrimSpace(logio.SanitizeUTF8(stderr)); msg != "" {
 		return fmt.Errorf("%w: %w: %s", ErrCommandFailed, waitErr, msg)
 	}
 	return fmt.Errorf("%w: %w", ErrCommandFailed, waitErr)
@@ -149,6 +149,6 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (c *cappedBuffer) String() string {
-	return c.buf.String()
+func (c *cappedBuffer) Bytes() []byte {
+	return c.buf.Bytes()
 }
