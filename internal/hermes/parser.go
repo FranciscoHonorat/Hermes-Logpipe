@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"slices"
 	"strings"
 	"time"
@@ -99,6 +98,7 @@ func NewStderrCollector(opts StderrOptions) *StderrCollector {
 
 type stderrEnvelope struct {
 	Summary json.RawMessage `json:"summary"`
+	Msg     string          `json:"msg"`
 	Line    int64           `json:"line"`
 	Stage   string          `json:"stage"`
 	Error   string          `json:"error"`
@@ -119,20 +119,16 @@ func (c *StderrCollector) AddLine(line []byte) error {
 			if len(env.Summary) > 0 {
 				return c.parseSummary(env.Summary)
 			}
-			if env.Stage != "" && env.Error != "" {
-				c.recordRejected(RejectedRecord{
-					Line:  env.Line,
-					Stage: env.Stage,
-					Error: env.Error,
-					Raw:   env.Raw,
-					Event: slices.Clone(env.Event),
-				})
+			// Rejected records never carry slog's "msg" field; checking Msg == "" prevents
+			// operational slog logs with stage/error attributes from being misclassified.
+			if env.Msg == "" && env.Stage != "" && env.Error != "" {
+				c.recordRejected(env)
 				return nil
 			}
 		}
 	}
 
-	c.recordLog(logio.SanitizeUTF8(trimmed))
+	c.recordLog(trimmed)
 	return nil
 }
 
@@ -150,17 +146,23 @@ func (c *StderrCollector) parseSummary(raw json.RawMessage) error {
 	return nil
 }
 
-func (c *StderrCollector) recordRejected(rec RejectedRecord) {
+func (c *StderrCollector) recordRejected(env stderrEnvelope) {
 	c.rejectedTotal++
 	if len(c.rejected) < c.maxRejected {
-		c.rejected = append(c.rejected, rec)
+		c.rejected = append(c.rejected, RejectedRecord{
+			Line:  env.Line,
+			Stage: env.Stage,
+			Error: env.Error,
+			Raw:   env.Raw,
+			Event: env.Event,
+		})
 	}
 }
 
-func (c *StderrCollector) recordLog(msg string) {
+func (c *StderrCollector) recordLog(trimmed []byte) {
 	c.logsTotal++
 	if len(c.logs) < c.maxLogs {
-		c.logs = append(c.logs, msg)
+		c.logs = append(c.logs, logio.SanitizeUTF8(trimmed))
 	}
 }
 
@@ -216,7 +218,7 @@ func ParseStdoutLine(line []byte) (Record, error) {
 	if err := dec.Decode(&fields); err != nil {
 		return Record{}, fmt.Errorf("%w: %w", ErrInvalidRecord, err)
 	}
-	if err := dec.Decode(&struct{}{}); err != io.EOF {
+	if len(bytes.TrimSpace(trimmed[dec.InputOffset():])) > 0 {
 		return Record{}, fmt.Errorf("%w: unexpected trailing data", ErrInvalidRecord)
 	}
 

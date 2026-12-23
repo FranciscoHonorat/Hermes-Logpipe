@@ -86,6 +86,15 @@ func TestStderrCollectorEdgeCases(t *testing.T) {
 		assert.Equal(t, []string{"bad \uFFFD bytes"}, c.Logs())
 	})
 
+	t.Run("does not misclassify slog JSON log with stage and error attributes as rejected record", func(t *testing.T) {
+		c := hermes.NewStderrCollector(hermes.StderrOptions{})
+		line := `{"time":"2026-10-08T12:00:00Z","level":"WARN","msg":"stage warning","stage":"dedup","error":"max_keys reached"}`
+		require.NoError(t, c.AddLine([]byte(line)))
+		assert.Zero(t, c.RejectedTotal())
+		assert.Equal(t, int64(1), c.LogsTotal())
+		assert.Equal(t, []string{line}, c.Logs())
+	})
+
 	malformed := []struct {
 		name string
 		line string
