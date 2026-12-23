@@ -97,18 +97,16 @@ func (p *Producer) Produce(ctx context.Context, emit func(event.Event) error) er
 	parseErr := ParseStream(cmdCtx, stdout, emit, p.opts.OnParseErr)
 	if parseErr != nil {
 		cancel()
-		_ = cmd.Wait()
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return ctxErr
-		}
-		return parseErr
 	}
 
 	waitErr := cmd.Wait()
 	if ctxErr := ctx.Err(); ctxErr != nil {
 		return ctxErr
 	}
-	return formatCommandError(waitErr, stderr.Bytes())
+	if parseErr != nil {
+		return parseErr
+	}
+	return formatCommandError(waitErr, stderr.buf.Bytes())
 }
 
 func (p *Producer) buildCommand(ctx context.Context) *exec.Cmd {
@@ -147,8 +145,4 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 		_, _ = c.buf.Write(p[:min(len(p), remaining)])
 	}
 	return len(p), nil
-}
-
-func (c *cappedBuffer) Bytes() []byte {
-	return c.buf.Bytes()
 }
