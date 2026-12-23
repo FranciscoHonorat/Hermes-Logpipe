@@ -39,56 +39,58 @@ var (
 	ErrNilEmit = errors.New("emit callback is required")
 )
 
-type actionIndex int
+type fieldIndex int
 
 const (
-	actionInstall actionIndex = iota
-	actionUpgrade
-	actionDowngrade
-	actionReinstall
-	actionRemove
-	actionPurge
-	actionCount
+	fieldCmd fieldIndex = iota
+	fieldRequestedBy
+	fieldInstall
+	fieldUpgrade
+	fieldDowngrade
+	fieldReinstall
+	fieldRemove
+	fieldPurge
+	fieldError
+	fieldCount
 )
 
-var actionLabels = [actionCount]string{
-	actionInstall:   "install",
-	actionUpgrade:   "upgrade",
-	actionDowngrade: "downgrade",
-	actionReinstall: "reinstall",
-	actionRemove:    "remove",
-	actionPurge:     "purge",
+var fieldSpecs = [fieldCount]struct {
+	header string
+	label  string
+}{
+	fieldCmd:         {header: "Commandline", label: "cmd"},
+	fieldRequestedBy: {header: "Requested-By", label: "requested_by"},
+	fieldInstall:     {header: "Install", label: "install"},
+	fieldUpgrade:     {header: "Upgrade", label: "upgrade"},
+	fieldDowngrade:   {header: "Downgrade", label: "downgrade"},
+	fieldReinstall:   {header: "Reinstall", label: "reinstall"},
+	fieldRemove:      {header: "Remove", label: "remove"},
+	fieldPurge:       {header: "Purge", label: "purge"},
+	fieldError:       {header: "Error", label: "error"},
 }
 
 type parsedBlock struct {
-	startTime   time.Time
-	hasStart    bool
-	cmd         string
-	requestedBy string
-	actions     [actionCount]string
-	errMsg      string
+	startTime time.Time
+	fields    [fieldCount]string
 }
 
 func (b *parsedBlock) formatMessage() string {
-	var parts []string
-	if b.cmd != "" {
-		parts = append(parts, "cmd="+b.cmd)
-	}
-	if b.requestedBy != "" {
-		parts = append(parts, "requested_by="+b.requestedBy)
-	}
-	for i, val := range b.actions {
-		if val != "" {
-			parts = append(parts, actionLabels[i]+"="+val)
+	var sb strings.Builder
+	for i, val := range b.fields {
+		if val == "" {
+			continue
 		}
+		if sb.Len() > 0 {
+			sb.WriteString("; ")
+		}
+		sb.WriteString(fieldSpecs[i].label)
+		sb.WriteByte('=')
+		sb.WriteString(val)
 	}
-	if b.errMsg != "" {
-		parts = append(parts, "error="+b.errMsg)
-	}
-	if len(parts) == 0 {
+	if sb.Len() == 0 {
 		return fallbackMsg
 	}
-	return strings.Join(parts, "; ")
+	return sb.String()
 }
 
 // ParseBlock parses a single multi-line apt/history.log transaction block into a canonical UTC Event.
@@ -111,12 +113,12 @@ func ParseBlock(lines [][]byte, host string, loc *time.Location) (event.Event, e
 	if nonEmpty == 0 {
 		return event.Event{}, ErrMalformedBlock
 	}
-	if !b.hasStart {
+	if b.startTime.IsZero() {
 		return event.Event{}, ErrMissingStartDate
 	}
 
 	prio := event.Info
-	if b.errMsg != "" {
+	if b.fields[fieldError] != "" {
 		prio = event.Err
 	}
 
@@ -148,37 +150,28 @@ func applyBlockLine(b *parsedBlock, trimmed []byte, loc *time.Location) error {
 			return err
 		}
 		b.startTime = ts
-		b.hasStart = true
 	case "End-Date":
 		if val != "" {
 			if _, err := parseAptTime(val, loc); err != nil {
 				return err
 			}
 		}
-	case "Commandline":
-		b.cmd = val
-	case "Requested-By":
-		b.requestedBy = val
-	case "Install":
-		b.actions[actionInstall] = val
-	case "Upgrade":
-		b.actions[actionUpgrade] = val
-	case "Downgrade":
-		b.actions[actionDowngrade] = val
-	case "Reinstall":
-		b.actions[actionReinstall] = val
-	case "Remove":
-		b.actions[actionRemove] = val
-	case "Purge":
-		b.actions[actionPurge] = val
-	case "Error":
-		b.errMsg = val
+	default:
+		for i, spec := range fieldSpecs {
+			if spec.header == key {
+				b.fields[i] = val
+				break
+			}
+		}
 	}
 	return nil
 }
 
 func parseAptTime(raw string, loc *time.Location) (time.Time, error) {
-	normalized := strings.Join(strings.Fields(raw), " ")
+	normalized := raw
+	if date, rest, ok := strings.Cut(raw, " "); ok {
+		normalized = date + " " + strings.TrimSpace(rest)
+	}
 	ts, err := logio.ParseLocalTime(timeLayout, normalized, loc)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%w: %w", ErrInvalidTimestamp, err)
