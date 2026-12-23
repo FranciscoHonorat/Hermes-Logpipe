@@ -24,20 +24,44 @@ type rotatedEntry struct {
 // (.1, .2.gz, ...) ordered chronologically from oldest to newest.
 func ResolveRotatedFiles(basePath string) ([]string, error) {
 	clean := filepath.Clean(basePath)
-	if strings.HasSuffix(clean, ".gz") {
-		info, err := os.Stat(clean)
-		if err != nil {
-			return nil, err
-		}
-		if info.IsDir() {
-			return nil, fmt.Errorf("resolve rotated files %q: %w", clean, os.ErrNotExist)
-		}
-		return []string{clean}, nil
+	base := filepath.Base(clean)
+	if strings.TrimSpace(basePath) == "" || base == "." || base == ".." || base == string(filepath.Separator) {
+		return nil, fmt.Errorf("resolve rotated files %q: %w", basePath, os.ErrInvalid)
 	}
 
-	dir := filepath.Dir(clean)
-	base := filepath.Base(clean)
+	if strings.HasSuffix(clean, ".gz") {
+		return resolveSingleGzip(clean)
+	}
 
+	matched, err := collectRotatedEntries(filepath.Dir(clean), base)
+	if err != nil {
+		return nil, err
+	}
+	if len(matched) == 0 {
+		return nil, fmt.Errorf("resolve rotated files %q: %w", clean, os.ErrNotExist)
+	}
+
+	sortRotatedEntries(matched)
+
+	paths := make([]string, len(matched))
+	for i, m := range matched {
+		paths[i] = m.path
+	}
+	return paths, nil
+}
+
+func resolveSingleGzip(clean string) ([]string, error) {
+	info, err := os.Stat(clean)
+	if err != nil {
+		return nil, err
+	}
+	if info.IsDir() {
+		return nil, fmt.Errorf("resolve rotated files %q: %w", clean, os.ErrNotExist)
+	}
+	return []string{clean}, nil
+}
+
+func collectRotatedEntries(dir, base string) ([]rotatedEntry, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -58,30 +82,24 @@ func ResolveRotatedFiles(basePath string) ([]string, error) {
 			gzip: isGzip,
 		})
 	}
+	return matched, nil
+}
 
-	if len(matched) == 0 {
-		return nil, fmt.Errorf("resolve rotated files %q: %w", clean, os.ErrNotExist)
-	}
-
-	// Higher rotation numbers are older and must be read first.
-	slices.SortFunc(matched, func(a, b rotatedEntry) int {
-		if c := cmp.Compare(b.rank, a.rank); c != 0 {
-			return c
-		}
-		if a.gzip != b.gzip {
-			if a.gzip {
-				return -1
-			}
-			return 1
-		}
-		return cmp.Compare(a.path, b.path)
+// sortRotatedEntries orders entries chronologically: higher rotation numbers are older and come first.
+func sortRotatedEntries(entries []rotatedEntry) {
+	slices.SortFunc(entries, func(a, b rotatedEntry) int {
+		return cmp.Or(
+			cmp.Compare(b.rank, a.rank),
+			cmp.Compare(gzipOrder(a.gzip), gzipOrder(b.gzip)),
+		)
 	})
+}
 
-	paths := make([]string, len(matched))
-	for i, m := range matched {
-		paths[i] = m.path
+func gzipOrder(isGzip bool) int {
+	if isGzip {
+		return 0
 	}
-	return paths, nil
+	return 1
 }
 
 func parseRotationName(base, name string) (rank int, isGzip bool, ok bool) {
@@ -91,17 +109,13 @@ func parseRotationName(base, name string) (rank int, isGzip bool, ok bool) {
 	if name == base+".gz" {
 		return 0, true, true
 	}
-	prefix := base + "."
-	if !strings.HasPrefix(name, prefix) {
+
+	rest, found := strings.CutPrefix(name, base+".")
+	if !found {
 		return 0, false, false
 	}
 
-	rest := strings.TrimPrefix(name, prefix)
-	if strings.HasSuffix(rest, ".gz") {
-		isGzip = true
-		rest = strings.TrimSuffix(rest, ".gz")
-	}
-
+	rest, isGzip = strings.CutSuffix(rest, ".gz")
 	n, err := strconv.Atoi(rest)
 	if err != nil || n <= 0 || strconv.Itoa(n) != rest {
 		return 0, false, false
@@ -145,6 +159,10 @@ func OpenFile(path string) (io.ReadCloser, error) {
 // ForEachRotated resolves basePath and its rotated siblings chronologically, opening and closing
 // each file deterministically before passing its reader to fn.
 func ForEachRotated(ctx context.Context, basePath string, fn func(path string, r io.Reader) error) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
 	paths, err := ResolveRotatedFiles(basePath)
 	if err != nil {
 		return err

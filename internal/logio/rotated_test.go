@@ -35,10 +35,19 @@ func TestResolveRotatedFiles(t *testing.T) {
 		writeGzipFile(t, base+".2.gz", "prev2\n")
 		writeGzipFile(t, base+".10.gz", "prev10\n")
 		// Unrelated files and directories must be ignored.
-		require.NoError(t, os.WriteFile(base+".bak", []byte("ignore\n"), 0o600))
-		require.NoError(t, os.WriteFile(base+".0", []byte("ignore\n"), 0o600))
-		require.NoError(t, os.WriteFile(base+".01", []byte("ignore\n"), 0o600))
-		require.NoError(t, os.WriteFile(filepath.Join(dir, "other.log"), []byte("ignore\n"), 0o600))
+		for _, ignored := range []string{
+			base + ".bak",
+			base + ".0",
+			base + ".01",
+			base + ".-1",
+			base + ".+1",
+			base + ".abc",
+			base + ".1.gz.tmp",
+			base + "2",
+			filepath.Join(dir, "other.log"),
+		} {
+			require.NoError(t, os.WriteFile(ignored, []byte("ignore\n"), 0o600))
+		}
 		require.NoError(t, os.Mkdir(base+".3", 0o700))
 
 		files, err := logio.ResolveRotatedFiles(base)
@@ -50,6 +59,27 @@ func TestResolveRotatedFiles(t *testing.T) {
 			base + ".1",
 			base,
 		}, files)
+	})
+
+	t.Run("resolves single current file without rotations", func(t *testing.T) {
+		dir := t.TempDir()
+		base := filepath.Join(dir, "dpkg.log")
+		require.NoError(t, os.WriteFile(base, []byte("only-current\n"), 0o600))
+
+		files, err := logio.ResolveRotatedFiles(base)
+		require.NoError(t, err)
+		assert.Equal(t, []string{base}, files)
+	})
+
+	t.Run("resolves rotated files even when current log file does not yet exist", func(t *testing.T) {
+		dir := t.TempDir()
+		base := filepath.Join(dir, "dpkg.log")
+		writeGzipFile(t, base+".2.gz", "two\n")
+		require.NoError(t, os.WriteFile(base+".1", []byte("one\n"), 0o600))
+
+		files, err := logio.ResolveRotatedFiles(base)
+		require.NoError(t, err)
+		assert.Equal(t, []string{base + ".2.gz", base + ".1"}, files)
 	})
 
 	t.Run("orders gzip before plain when same rotation rank coexists", func(t *testing.T) {
@@ -81,19 +111,64 @@ func TestResolveRotatedFiles(t *testing.T) {
 		assert.Equal(t, []string{gzPath}, files)
 	})
 
-	t.Run("rejects directory ending with .gz", func(t *testing.T) {
+	t.Run("unhappy paths", func(t *testing.T) {
 		dir := t.TempDir()
 		gzDir := filepath.Join(dir, "fake.log.gz")
 		require.NoError(t, os.Mkdir(gzDir, 0o700))
 
-		_, err := logio.ResolveRotatedFiles(gzDir)
-		assert.ErrorIs(t, err, os.ErrNotExist)
-	})
+		cases := []struct {
+			name    string
+			path    string
+			wantErr error
+		}{
+			{
+				name:    "empty path",
+				path:    "",
+				wantErr: os.ErrInvalid,
+			},
+			{
+				name:    "whitespace-only path",
+				path:    "   ",
+				wantErr: os.ErrInvalid,
+			},
+			{
+				name:    "root directory path",
+				path:    "/",
+				wantErr: os.ErrInvalid,
+			},
+			{
+				name:    "parent directory path",
+				path:    "..",
+				wantErr: os.ErrInvalid,
+			},
+			{
+				name:    "missing explicit .gz file",
+				path:    filepath.Join(dir, "missing.log.1.gz"),
+				wantErr: os.ErrNotExist,
+			},
+			{
+				name:    "directory ending with .gz",
+				path:    gzDir,
+				wantErr: os.ErrNotExist,
+			},
+			{
+				name:    "missing parent directory",
+				path:    filepath.Join(dir, "nonexistent", "dpkg.log"),
+				wantErr: os.ErrNotExist,
+			},
+			{
+				name:    "no matching files in existing directory",
+				path:    filepath.Join(dir, "missing.log"),
+				wantErr: os.ErrNotExist,
+			},
+		}
 
-	t.Run("returns os.ErrNotExist when no matching files exist", func(t *testing.T) {
-		dir := t.TempDir()
-		_, err := logio.ResolveRotatedFiles(filepath.Join(dir, "missing.log"))
-		assert.ErrorIs(t, err, os.ErrNotExist)
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := logio.ResolveRotatedFiles(tc.path)
+				assert.ErrorIs(t, err, tc.wantErr)
+			})
+		}
 	})
 }
 
@@ -121,6 +196,15 @@ func TestOpenFile(t *testing.T) {
 		assert.Equal(t, "gzip-content", string(b2))
 	})
 
+	t.Run("returns error for empty 0-byte .gz file", func(t *testing.T) {
+		dir := t.TempDir()
+		emptyGz := filepath.Join(dir, "empty.log.1.gz")
+		require.NoError(t, os.WriteFile(emptyGz, nil, 0o600))
+
+		_, err := logio.OpenFile(emptyGz)
+		assert.ErrorIs(t, err, io.EOF)
+	})
+
 	t.Run("returns error for missing file", func(t *testing.T) {
 		_, err := logio.OpenFile(filepath.Join(t.TempDir(), "missing.log"))
 		assert.ErrorIs(t, err, os.ErrNotExist)
@@ -128,7 +212,7 @@ func TestOpenFile(t *testing.T) {
 }
 
 func TestForEachRotated(t *testing.T) {
-	t.Run("streams mixed gzip and plain rotated files in chronological order", func(t *testing.T) {
+	t.Run("streams mixed gzip and plain rotated files in chronological order with exact paths", func(t *testing.T) {
 		dir := t.TempDir()
 		base := filepath.Join(dir, "dpkg.log")
 
@@ -136,17 +220,26 @@ func TestForEachRotated(t *testing.T) {
 		require.NoError(t, os.WriteFile(base+".1", []byte("month-1\n"), 0o600))
 		require.NoError(t, os.WriteFile(base, []byte("current\n"), 0o600))
 
-		var contents []string
-		err := logio.ForEachRotated(context.Background(), base, func(_ string, r io.Reader) error {
+		var paths, contents []string
+		err := logio.ForEachRotated(context.Background(), base, func(path string, r io.Reader) error {
 			b, err := io.ReadAll(r)
 			if err != nil {
 				return err
 			}
+			paths = append(paths, path)
 			contents = append(contents, string(b))
 			return nil
 		})
 		require.NoError(t, err)
+		assert.Equal(t, []string{base + ".2.gz", base + ".1", base}, paths)
 		assert.Equal(t, []string{"month-2\n", "month-1\n", "current\n"}, contents)
+	})
+
+	t.Run("returns os.ErrNotExist when basePath has no files", func(t *testing.T) {
+		err := logio.ForEachRotated(context.Background(), filepath.Join(t.TempDir(), "missing.log"), func(_ string, _ io.Reader) error {
+			return nil
+		})
+		assert.ErrorIs(t, err, os.ErrNotExist)
 	})
 
 	t.Run("returns error on corrupt gzip file", func(t *testing.T) {
@@ -170,6 +263,23 @@ func TestForEachRotated(t *testing.T) {
 			return sentinel
 		})
 		assert.ErrorIs(t, err, sentinel)
+	})
+
+	t.Run("returns immediately when context is already canceled", func(t *testing.T) {
+		dir := t.TempDir()
+		base := filepath.Join(dir, "dpkg.log")
+		require.NoError(t, os.WriteFile(base, []byte("line\n"), 0o600))
+
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+
+		called := false
+		err := logio.ForEachRotated(ctx, base, func(_ string, _ io.Reader) error {
+			called = true
+			return nil
+		})
+		assert.ErrorIs(t, err, context.Canceled)
+		assert.False(t, called)
 	})
 
 	t.Run("respects context cancellation between files", func(t *testing.T) {

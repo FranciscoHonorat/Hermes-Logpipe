@@ -12,7 +12,6 @@ import (
 	"os"
 	"strings"
 	"time"
-	"unicode/utf8"
 )
 
 // ParseErrorFunc is called when a malformed log record is skipped during streaming.
@@ -20,12 +19,6 @@ type ParseErrorFunc func(lineNum int, raw string, err error)
 
 // SanitizeUTF8 converts b into a valid UTF-8 string, replacing invalid byte sequences with U+FFFD.
 func SanitizeUTF8(b []byte) string {
-	if len(b) == 0 {
-		return ""
-	}
-	if utf8.Valid(b) {
-		return string(b)
-	}
 	return strings.ToValidUTF8(string(b), "\uFFFD")
 }
 
