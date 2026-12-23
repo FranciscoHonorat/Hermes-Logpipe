@@ -76,5 +76,38 @@ func TestPriority(t *testing.T) {
 	t.Run("zero value must not be Emerg (missing PRIORITY is not an emergency)", func(t *testing.T) {
 		var zeroValue event.PriorityLevel
 		assert.NotEqual(t, event.Emerg, zeroValue)
+		assert.False(t, zeroValue.IsSet())
+		assert.True(t, zeroValue.Valid())
+		_, ok := zeroValue.SyslogCode()
+		assert.False(t, ok)
+	})
+
+	t.Run("SyslogCode maps Emerg..Debug to 0..7 and rejects invalid levels", func(t *testing.T) {
+		expected := []struct {
+			level event.PriorityLevel
+			code  int
+			ok    bool
+			valid bool
+		}{
+			{event.PrioridadeAusente, 0, false, true},
+			{event.Emerg, 0, true, true},
+			{event.Alert, 1, true, true},
+			{event.Crit, 2, true, true},
+			{event.Err, 3, true, true},
+			{event.Warning, 4, true, true},
+			{event.Notice, 5, true, true},
+			{event.Info, 6, true, true},
+			{event.Debug, 7, true, true},
+			{event.PriorityLevel(-1), 0, false, false},
+			{event.PriorityLevel(9), 0, false, false},
+		}
+
+		for _, tt := range expected {
+			code, ok := tt.level.SyslogCode()
+			assert.Equal(t, tt.code, code)
+			assert.Equal(t, tt.ok, ok)
+			assert.Equal(t, tt.ok, tt.level.IsSet())
+			assert.Equal(t, tt.valid, tt.level.Valid())
+		}
 	})
 }

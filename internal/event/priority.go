@@ -6,8 +6,10 @@ import (
 	"strings"
 )
 
+// PriorityLevel represents a syslog severity level where the zero value means absent.
 type PriorityLevel int
 
+// Syslog severity levels offset by 1 so the zero value (PrioridadeAusente) is never Emerg.
 const (
 	PrioridadeAusente PriorityLevel = iota
 	Emerg
@@ -20,6 +22,25 @@ const (
 	Debug
 )
 
+// Valid reports whether p is PrioridadeAusente or a recognized syslog priority level.
+func (p PriorityLevel) Valid() bool {
+	return p >= PrioridadeAusente && p <= Debug
+}
+
+// IsSet reports whether p represents an explicit syslog priority level (Emerg through Debug).
+func (p PriorityLevel) IsSet() bool {
+	return p >= Emerg && p <= Debug
+}
+
+// SyslogCode returns the numeric syslog severity code (0..7) and true when p is set.
+func (p PriorityLevel) SyslogCode() (int, bool) {
+	if !p.IsSet() {
+		return 0, false
+	}
+	return int(p - Emerg), true
+}
+
+// String returns the canonical lowercase name of the priority level.
 func (p PriorityLevel) String() string {
 	switch p {
 	case PrioridadeAusente:
@@ -45,50 +66,38 @@ func (p PriorityLevel) String() string {
 	}
 }
 
+// ParsePriorityLevel parses a syslog numeric code ("0".."7") or level name into a PriorityLevel.
 func ParsePriorityLevel(s string) (PriorityLevel, error) {
-	s = strings.TrimSpace(s)
-	s = strings.ToLower(s)
-	parseLevel, err := strconv.Atoi(s)
-	if err != nil {
-		switch s {
-		case "emerg", "panic":
-			return Emerg, nil
-		case "alert":
-			return Alert, nil
-		case "crit":
-			return Crit, nil
-		case "err", "error":
-			return Err, nil
-		case "warning", "warn":
-			return Warning, nil
-		case "notice":
-			return Notice, nil
-		case "info":
-			return Info, nil
-		case "debug":
-			return Debug, nil
-		default:
-			return PriorityLevel(-1), ErrPriorityLevelNotFound
-		}
+	s = strings.ToLower(strings.TrimSpace(s))
+	if code, err := strconv.Atoi(s); err == nil {
+		return FromSyslogCode(code)
 	}
-	switch parseLevel {
-	case 0:
+	switch s {
+	case "emerg", "panic":
 		return Emerg, nil
-	case 1:
+	case "alert":
 		return Alert, nil
-	case 2:
+	case "crit":
 		return Crit, nil
-	case 3:
+	case "err", "error":
 		return Err, nil
-	case 4:
+	case "warning", "warn":
 		return Warning, nil
-	case 5:
+	case "notice":
 		return Notice, nil
-	case 6:
+	case "info":
 		return Info, nil
-	case 7:
+	case "debug":
 		return Debug, nil
 	default:
 		return PriorityLevel(-1), ErrPriorityLevelNotFound
 	}
+}
+
+// FromSyslogCode converts a numeric syslog severity code (0..7) into a PriorityLevel.
+func FromSyslogCode(code int) (PriorityLevel, error) {
+	if code < 0 || code > 7 {
+		return PriorityLevel(-1), ErrPriorityLevelNotFound
+	}
+	return Emerg + PriorityLevel(code), nil
 }
