@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"strings"
 	"time"
 
 	"github.com/FranciscoHonorat/logpipe/internal/event"
@@ -20,7 +19,6 @@ const (
 	// DefaultPath is the standard Debian/Ubuntu dpkg log path.
 	DefaultPath = "/var/log/dpkg.log"
 	timeLayout  = "2006-01-02 15:04:05"
-	defaultUnit = "dpkg"
 )
 
 var (
@@ -48,9 +46,9 @@ func ParseLine(line []byte, host string, loc *time.Location) (event.Event, error
 		Time:     ts,
 		Source:   event.SourceDpkg,
 		Host:     host,
-		Unit:     defaultUnit,
+		Unit:     string(event.SourceDpkg),
 		Priority: event.Info,
-		Msg:      strings.TrimSpace(logio.SanitizeUTF8(trimmed[len(timeLayout)+1:])),
+		Msg:      logio.SanitizeUTF8(bytes.TrimSpace(trimmed[len(timeLayout)+1:])),
 	}, nil
 }
 
