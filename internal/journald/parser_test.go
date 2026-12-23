@@ -350,9 +350,7 @@ func TestParseStream(t *testing.T) {
 
 	t.Run("propagates reader I/O error", func(t *testing.T) {
 		ioErr := errors.New("broken pipe")
-		err := journald.ParseStream(context.Background(), errReader{err: ioErr}, func(event.Event) error {
-			return nil
-		}, nil)
+		err := journald.ParseStream(context.Background(), errReader{err: ioErr}, discardEmit, nil)
 		assert.ErrorIs(t, err, ioErr)
 	})
 
