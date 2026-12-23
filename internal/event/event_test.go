@@ -68,110 +68,41 @@ func TestEventLevel(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			ev := event.Event{Priority: tt.priority}
-			assert.Equal(t, tt.want, ev.Level())
+			assert.Equal(t, tt.want, (event.Event{Priority: tt.priority}).Level())
 		})
 	}
 }
 
 func TestEventValidate(t *testing.T) {
-	validTime := time.Date(2026, 10, 10, 12, 39, 58, 0, time.UTC)
+	ts := time.Date(2026, 10, 10, 12, 39, 58, 0, time.UTC)
 
 	tests := []struct {
 		name    string
 		ev      event.Event
 		wantErr error
 	}{
-		{
-			name: "valid journald event",
-			ev: event.Event{
-				Time:     validTime,
-				Source:   event.SourceJournald,
-				Host:     "host",
-				Unit:     "snapd.service",
-				Priority: event.Info,
-				Msg:      "started",
-				Cursor:   "s=abc",
-			},
-			wantErr: nil,
-		},
-		{
-			name: "valid event with missing priority",
-			ev: event.Event{
-				Time:   validTime,
-				Source: event.SourceDpkg,
-				Host:   "host",
-				Unit:   "dpkg",
-				Msg:    "status installed foo",
-			},
-			wantErr: nil,
-		},
-		{
-			name: "valid apt event",
-			ev: event.Event{
-				Time:     validTime,
-				Source:   event.SourceApt,
-				Host:     "host",
-				Unit:     "apt",
-				Priority: event.Info,
-				Msg:      "apt install curl",
-			},
-			wantErr: nil,
-		},
-		{
-			name: "missing time",
-			ev: event.Event{
-				Source: event.SourceJournald,
-			},
-			wantErr: event.ErrMissingTime,
-		},
-		{
-			name: "invalid source",
-			ev: event.Event{
-				Time:   validTime,
-				Source: "unknown",
-			},
-			wantErr: event.ErrInvalidSource,
-		},
-		{
-			name: "invalid priority negative",
-			ev: event.Event{
-				Time:     validTime,
-				Source:   event.SourceJournald,
-				Priority: event.PriorityLevel(-1),
-			},
-			wantErr: event.ErrInvalidPriority,
-		},
-		{
-			name: "invalid priority out of range",
-			ev: event.Event{
-				Time:     validTime,
-				Source:   event.SourceJournald,
-				Priority: event.PriorityLevel(99),
-			},
-			wantErr: event.ErrInvalidPriority,
-		},
+		{name: "valid journald event", ev: event.Event{Time: ts, Source: event.SourceJournald, Host: "host", Unit: "snapd.service", Priority: event.Info, Msg: "started", Cursor: "s=abc"}},
+		{name: "valid event with missing priority", ev: event.Event{Time: ts, Source: event.SourceDpkg, Host: "host", Unit: "dpkg", Msg: "status installed foo"}},
+		{name: "valid apt event", ev: event.Event{Time: ts, Source: event.SourceApt, Host: "host", Unit: "apt", Priority: event.Info, Msg: "apt install curl"}},
+		{name: "missing time", ev: event.Event{Source: event.SourceJournald}, wantErr: event.ErrMissingTime},
+		{name: "invalid source", ev: event.Event{Time: ts, Source: "unknown"}, wantErr: event.ErrInvalidSource},
+		{name: "invalid priority negative", ev: event.Event{Time: ts, Source: event.SourceJournald, Priority: event.PriorityLevel(-1)}, wantErr: event.ErrInvalidPriority},
+		{name: "invalid priority out of range", ev: event.Event{Time: ts, Source: event.SourceJournald, Priority: event.PriorityLevel(99)}, wantErr: event.ErrInvalidPriority},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			err := tt.ev.Validate()
-			if tt.wantErr == nil {
-				assert.NoError(t, err)
-				return
-			}
-			assert.ErrorIs(t, err, tt.wantErr)
+			assert.ErrorIs(t, tt.ev.Validate(), tt.wantErr)
 		})
 	}
 }
 
 func TestEventJSONContract(t *testing.T) {
-	t.Run("marshals canonical fields in UTC with cursor for journald", func(t *testing.T) {
-		brt := time.FixedZone("BRT", -3*60*60)
-		localTime := time.Date(2026, 10, 10, 9, 39, 58, 858499000, brt)
+	brt := time.FixedZone("BRT", -3*60*60)
 
+	t.Run("marshals canonical fields in UTC with cursor for journald", func(t *testing.T) {
 		raw := marshalToMap(t, event.Event{
-			Time:     localTime,
+			Time:     time.Date(2026, 10, 10, 9, 39, 58, 858499000, brt),
 			Source:   event.SourceJournald,
 			Host:     "host",
 			Unit:     "snapd.service",
@@ -180,14 +111,16 @@ func TestEventJSONContract(t *testing.T) {
 			Cursor:   "s=c1c905;i=1",
 		})
 
-		assert.Equal(t, "2026-10-10T12:39:58.858499Z", raw["time"])
-		assert.Equal(t, "journald", raw["source"])
-		assert.Equal(t, "host", raw["host"])
-		assert.Equal(t, "snapd.service", raw["unit"])
-		assert.Equal(t, float64(6), raw["priority"])
-		assert.Equal(t, "info", raw["level"])
-		assert.Equal(t, "daemon ready", raw["msg"])
-		assert.Equal(t, "s=c1c905;i=1", raw["cursor"])
+		assert.Equal(t, map[string]any{
+			"time":     "2026-10-10T12:39:58.858499Z",
+			"source":   "journald",
+			"host":     "host",
+			"unit":     "snapd.service",
+			"priority": float64(6),
+			"level":    "info",
+			"msg":      "daemon ready",
+			"cursor":   "s=c1c905;i=1",
+		}, raw)
 	})
 
 	t.Run("marshals Emerg as priority 0 and level emerg", func(t *testing.T) {
@@ -201,9 +134,8 @@ func TestEventJSONContract(t *testing.T) {
 			Cursor:   "s=1",
 		})
 
-		prio, hasPrio := raw["priority"]
-		require.True(t, hasPrio, "priority 0 must not be omitted")
-		assert.Equal(t, float64(0), prio)
+		assert.Contains(t, raw, "priority")
+		assert.Equal(t, float64(0), raw["priority"])
 		assert.Equal(t, "emerg", raw["level"])
 	})
 
@@ -217,12 +149,9 @@ func TestEventJSONContract(t *testing.T) {
 		})
 
 		assert.Equal(t, "2026-10-08T12:05:42Z", raw["time"])
-		_, hasPrio := raw["priority"]
-		_, hasLevel := raw["level"]
-		_, hasCursor := raw["cursor"]
-		assert.False(t, hasPrio)
-		assert.False(t, hasLevel)
-		assert.False(t, hasCursor)
+		assert.NotContains(t, raw, "priority")
+		assert.NotContains(t, raw, "level")
+		assert.NotContains(t, raw, "cursor")
 	})
 
 	t.Run("fails to marshal invalid event", func(t *testing.T) {
@@ -231,7 +160,6 @@ func TestEventJSONContract(t *testing.T) {
 	})
 
 	t.Run("round-trips through JSON preserving UTC time and priority across sources", func(t *testing.T) {
-		brt := time.FixedZone("BRT", -3*60*60)
 		originals := []event.Event{
 			{
 				Time:     time.Date(2026, 10, 10, 9, 39, 58, 123456000, brt),
@@ -248,7 +176,7 @@ func TestEventJSONContract(t *testing.T) {
 				Host:     "host",
 				Unit:     "apt",
 				Priority: event.Info,
-				Msg:      "cmd=\"apt-get install -y tofu\" install=1",
+				Msg:      `cmd="apt-get install -y tofu" install=1`,
 			},
 		}
 
@@ -260,15 +188,11 @@ func TestEventJSONContract(t *testing.T) {
 				var decoded event.Event
 				require.NoError(t, json.Unmarshal(data, &decoded))
 
-				assert.Equal(t, original.Time.UTC(), decoded.Time)
+				want := original
+				want.Time = original.Time.UTC()
 				assert.Equal(t, time.UTC, decoded.Time.Location())
-				assert.Equal(t, original.Source, decoded.Source)
-				assert.Equal(t, original.Host, decoded.Host)
-				assert.Equal(t, original.Unit, decoded.Unit)
-				assert.Equal(t, original.Priority, decoded.Priority)
+				assert.Equal(t, want, decoded)
 				assert.Equal(t, original.Level(), decoded.Level())
-				assert.Equal(t, original.Msg, decoded.Msg)
-				assert.Equal(t, original.Cursor, decoded.Cursor)
 			})
 		}
 	})
@@ -323,64 +247,29 @@ func TestEventJSONContract(t *testing.T) {
 			raw     string
 			wantErr error
 		}{
-			{
-				name: "malformed JSON syntax",
-				raw:  `{invalid`,
-			},
-			{
-				name:    "missing time",
-				raw:     `{"source":"journald","msg":"hi"}`,
-				wantErr: event.ErrMissingTime,
-			},
-			{
-				name:    "non-RFC3339 time",
-				raw:     `{"time":"2026-10-10 12:00:00","source":"journald"}`,
-				wantErr: event.ErrInvalidTime,
-			},
-			{
-				name:    "zero RFC3339 time",
-				raw:     `{"time":"0001-01-01T00:00:00Z","source":"journald"}`,
-				wantErr: event.ErrMissingTime,
-			},
-			{
-				name:    "invalid source",
-				raw:     `{"time":"2026-10-10T12:00:00Z","source":"other"}`,
-				wantErr: event.ErrInvalidSource,
-			},
-			{
-				name:    "negative priority",
-				raw:     `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":-1}`,
-				wantErr: event.ErrInvalidPriority,
-			},
-			{
-				name:    "out of range priority",
-				raw:     `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":9}`,
-				wantErr: event.ErrInvalidPriority,
-			},
-			{
-				name:    "unknown level",
-				raw:     `{"time":"2026-10-10T12:00:00Z","source":"journald","level":"fatal"}`,
-				wantErr: event.ErrInvalidPriority,
-			},
-			{
-				name:    "conflicting priority and level",
-				raw:     `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":3,"level":"info"}`,
-				wantErr: event.ErrInconsistentPriority,
-			},
+			{name: "malformed JSON syntax", raw: `{invalid`},
+			{name: "missing time", raw: `{"source":"journald","msg":"hi"}`, wantErr: event.ErrMissingTime},
+			{name: "non-RFC3339 time", raw: `{"time":"2026-10-10 12:00:00","source":"journald"}`, wantErr: event.ErrInvalidTime},
+			{name: "zero RFC3339 time", raw: `{"time":"0001-01-01T00:00:00Z","source":"journald"}`, wantErr: event.ErrMissingTime},
+			{name: "invalid source", raw: `{"time":"2026-10-10T12:00:00Z","source":"other"}`, wantErr: event.ErrInvalidSource},
+			{name: "negative priority", raw: `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":-1}`, wantErr: event.ErrInvalidPriority},
+			{name: "out of range priority", raw: `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":9}`, wantErr: event.ErrInvalidPriority},
+			{name: "unknown level", raw: `{"time":"2026-10-10T12:00:00Z","source":"journald","level":"fatal"}`, wantErr: event.ErrInvalidPriority},
+			{name: "conflicting priority and level", raw: `{"time":"2026-10-10T12:00:00Z","source":"journald","priority":3,"level":"info"}`, wantErr: event.ErrInconsistentPriority},
+		}
+
+		before := event.Event{
+			Time:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			Source:   event.SourceDpkg,
+			Host:     "existing",
+			Unit:     "dpkg",
+			Priority: event.Notice,
+			Msg:      "untouched",
 		}
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				before := event.Event{
-					Time:     time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-					Source:   event.SourceDpkg,
-					Host:     "existing",
-					Unit:     "dpkg",
-					Priority: event.Notice,
-					Msg:      "untouched",
-				}
 				ev := before
-
 				err := ev.UnmarshalJSON([]byte(tc.raw))
 				require.Error(t, err)
 				if tc.wantErr != nil {
@@ -433,8 +322,7 @@ func TestWriteJSONL(t *testing.T) {
 			Msg:    "ok",
 		}
 
-		err := event.WriteJSONL(failingWriter{err: writeErr}, ev)
-		assert.ErrorIs(t, err, writeErr)
+		assert.ErrorIs(t, event.WriteJSONL(failingWriter{err: writeErr}, ev), writeErr)
 	})
 }
 
