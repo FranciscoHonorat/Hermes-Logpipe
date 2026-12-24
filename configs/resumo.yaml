@@ -1,0 +1,89 @@
+version: 1
+
+# Configuração de exemplo do Logpipe para o modo Resumo (período fechado).
+# Compatível com `hermes-pipe run -c configs/resumo.yaml --stats`.
+# Consome o contrato JSONL canônico do Logpipe:
+#   time, source (journald|dpkg|apt), host, unit, priority (0..7), level, msg, cursor
+
+stages:
+  - type: triage
+    default_decision: auto_ok
+    rules:
+      - name: apt_error
+        where:
+          - "source == apt"
+          - "level == err"
+        decision: quarantine
+        reason: "Transação APT finalizada com erro"
+        requires_ack: true
+
+      - name: critical_system
+        where:
+          - "source == journald"
+          - "priority <= 2"
+        decision: quarantine
+        reason: "Evento de severidade emerg/alert/crit no journald"
+        requires_ack: true
+
+      - name: oom_or_segfault
+        where:
+          - "source == journald"
+          - "msg =~ (?i)(out\\s+of\\s+memory|oom-killer|killed\\s+process|segfault)"
+        decision: quarantine
+        reason: "Sinal de OOM killer ou segfault detectado"
+        requires_ack: true
+
+      - name: auth_failure
+        where:
+          - "source == journald"
+          - "msg =~ (?i)(authentication\\s+failure|failed\\s+password|invalid\\s+user|incorrect\\s+password)"
+        decision: human_review
+        reason: "Falha de autenticação registrada no sistema"
+        requires_ack: true
+
+      - name: service_failure
+        where:
+          - "source == journald"
+          - "msg =~ (?i)(failed\\s+with\\s+result|entered\\s+failed\\s+state|core-dump)"
+        decision: human_review
+        reason: "Serviço systemd falhou ou gerou core dump"
+        requires_ack: true
+
+      - name: journald_error
+        where:
+          - "source == journald"
+          - "priority <= 3"
+        decision: human_review
+        reason: "Erro (priority <= err) registrado no journald"
+        requires_ack: false
+
+      - name: apt_transaction
+        where:
+          - "source == apt"
+        decision: human_review
+        reason: "Transação APT registrada para correlação diária"
+        requires_ack: false
+
+      - name: dpkg_package_change
+        where:
+          - "source == dpkg"
+          - "msg =~ ^(install|upgrade|remove|purge)\\s"
+        decision: human_review
+        reason: "Alteração concreta de pacote registrada no dpkg.log"
+        requires_ack: false
+
+  - type: filter
+    where:
+      - "triage.decision != auto_ok"
+
+  - type: dedup
+    by: [source, host, unit, triage.rule, msg]
+    window: 30s
+    max_keys: 50000
+
+  - type: aggregate
+    by: [source, host, unit, triage.rule, triage.decision]
+    metrics:
+      - count
+    top: 50
+    max_keys: 50000
